@@ -102,6 +102,7 @@ input{font-family:inherit;font-size:16px}
 .tot.grand{font-size:19px;margin-top:2px}
 .tot.grand b{color:var(--fruit-d)}
 .foot .btn{margin-top:8px;height:52px}
+.nextbtn{position:fixed;right:14px;bottom:calc(172px + env(safe-area-inset-bottom));z-index:30;height:46px;padding:0 20px;border:0;border-radius:23px;background:var(--fruit-d);color:#fff;font-size:16px;font-weight:800;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .tools{display:flex;gap:8px;margin-bottom:4px}
 .tools ._s{flex:1;min-width:0}
 .addbtn{height:48px;border:1.5px solid var(--fruit);background:#fff;color:var(--fruit);border-radius:12px;padding:0 14px;font-size:15px;font-weight:700;white-space:nowrap}
@@ -182,6 +183,7 @@ input{font-family:inherit;font-size:16px}
   <button class="btn" id="niAdd">Add to this invoice</button>
   <button class="btn ghost" id="niCancel">Cancel</button>
 </div></div>
+<button class="nextbtn hidden" id="nextBtn" type="button">Next &#9656;</button>
 <div id="toastHost"></div>
 
 <script>
@@ -387,8 +389,8 @@ function buildRows() {
     const q = cur.qty[it.name];
     return `<div class="row" data-i="${i}" data-n="${esc(it.name.toLowerCase())}">
       <div class="nm">${esc(it.name)}${it.isNew ? '<span class="badge">NEW</span>' : ''}${it.unit ? `<small>${esc(it.unit)}</small>` : ''}</div>
-      <input data-f="qty" inputmode="decimal" placeholder="0" value="${q > 0 ? q : ''}">
-      <input data-f="price" inputmode="decimal" value="${cur.price[it.name] || 0}">
+      <input data-f="qty" inputmode="decimal" enterkeyhint="next" placeholder="0" value="${q > 0 ? q : ''}">
+      <input data-f="price" inputmode="decimal" tabindex="-1" enterkeyhint="next" value="${cur.price[it.name] || 0}">
       <div class="line" data-l>0.00</div></div>`;
   }).join('');
   $('rows').innerHTML = html || '<div class="empty">No fruit items yet. Tap "+ New item".</div>';
@@ -397,6 +399,14 @@ function buildRows() {
 function applyFilter() {
   const q = $('search').value.trim().toLowerCase();
   document.querySelectorAll('#rows .row').forEach(r => r.classList.toggle('hidden', !!q && !r.dataset.n.includes(q)));
+}
+function goNext(fromInput) {
+  const row = fromInput && fromInput.closest('.row'); if (!row) return;
+  let n = row.nextElementSibling;
+  while (n && n.classList.contains('hidden')) n = n.nextElementSibling;
+  const q = n && n.querySelector('[data-f="qty"]');
+  if (q) { q.focus(); q.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  else { fromInput.blur(); toast('Last item. Review and tap Save invoice.', 'ok'); }
 }
 function getExtras() { try { return JSON.parse(LS.get('atd_extra') || '[]'); } catch (e) { return []; } }
 function openSheet() { $('niName').value = ''; $('niPrice').value = ''; setUnit('KG'); $('sheet').classList.remove('hidden'); setTimeout(() => $('niName').focus(), 50); }
@@ -501,6 +511,12 @@ $('back').onclick = () => { if (draftTimer) { clearTimeout(draftTimer); if (cur)
 $('rows').addEventListener('input', onRowInput);
 $('rows').addEventListener('focusin', e => { if (e.target.matches('input')) setTimeout(() => e.target.select && e.target.select(), 0); });
 $('saveBtn').onclick = saveInvoice;
+$('rows').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); goNext(e.target); } });
+$('rows').addEventListener('focusin', e => { $('nextBtn').classList.toggle('hidden', !e.target.matches('[data-f="qty"]')); });
+$('rows').addEventListener('focusout', () => setTimeout(() => { if (!document.activeElement || !document.activeElement.matches('#rows input')) $('nextBtn').classList.add('hidden'); }, 150));
+$('nextBtn').addEventListener('mousedown', e => e.preventDefault());
+$('nextBtn').addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+$('nextBtn').addEventListener('click', () => { const a = document.activeElement; if (a && a.matches('#rows input')) goNext(a); });
 $('supMoj').addEventListener('input', supInput);
 $('supSamad').addEventListener('input', supInput);
 $('supMoj').addEventListener('focus', e => setTimeout(() => e.target.select(), 0));
