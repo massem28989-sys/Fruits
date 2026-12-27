@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#E05A17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AseerTime Driver">
+<link rel="manifest" href="./driver-manifest.json">
+<link rel="apple-touch-icon" href="./at-icon-192.png">
+<link rel="icon" href="./at-icon-192.png">
+<title>AseerTime Driver</title>
+<style>
+:root{
+  --fruit:#E05A17; --fruit-d:#C44A0E; --fruit-l:#FDEBDD;
+  --bg:#FBF8F3; --card:#fff; --ink:#2A2118; --ink-2:#6B5F53; --line:#E7DFD3;
+  --ok:#1E8E4E; --ok-l:#E3F4EA; --bad:#C62828; --bad-l:#FCE9E9;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.35;min-height:100vh}
+button{font-family:inherit;cursor:pointer}
+input{font-family:inherit;font-size:16px}
+.hidden{display:none!important}
+
+/* top bar */
+.bar{position:sticky;top:0;z-index:20;background:var(--fruit);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:10px;min-height:56px}
+.bar h1{font-size:18px;margin:0;font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .sub{font-size:12px;opacity:.9;font-weight:500}
+.bar button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:10px;height:40px;padding:0 14px;font-size:15px;font-weight:600}
+.bar button:active{background:rgba(255,255,255,.3)}
+.wrap{padding:14px 14px calc(24px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+
+/* lock */
+#lock{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.lock-card{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px 22px;text-align:center;box-shadow:0 8px 30px rgba(120,70,20,.08)}
+.logo{width:64px;height:64px;border-radius:18px;background:var(--fruit);margin:0 auto 14px;display:flex;align-items:center;justify-content:center}
+.lock-card h2{margin:0 0 4px;font-size:22px}
+.lock-card p{margin:0 0 18px;color:var(--ink-2);font-size:14px}
+.field{width:100%;height:54px;border:1.5px solid var(--line);border-radius:14px;padding:0 16px;font-size:18px;background:#fff;color:var(--ink)}
+.field:focus{outline:none;border-color:var(--fruit);box-shadow:0 0 0 3px var(--fruit-l)}
+.btn{width:100%;height:54px;border:0;border-radius:14px;background:var(--fruit);color:#fff;font-size:18px;font-weight:700;margin-top:12px;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn:active{background:var(--fruit-d)}
+.btn:disabled{opacity:.45}
+.btn.ghost{background:#fff;color:var(--fruit);border:1.5px solid var(--fruit)}
+.btn.danger{background:#fff;color:var(--bad);border:1.5px solid #EFD0D0;height:46px;font-size:15px;font-weight:600}
+.msg{min-height:20px;margin-top:10px;font-size:14px;font-weight:600}
+.msg.bad{color:var(--bad)} .msg.ok{color:var(--ok)}
+.chk{display:flex;align-items:center;gap:10px;justify-content:center;margin-top:12px;color:var(--ink-2);font-size:14px}
+.chk input{width:20px;height:20px;accent-color:var(--fruit)}
+
+/* home */
+.datebox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.datebox label{font-size:13px;color:var(--ink-2);font-weight:600}
+.datebox input{flex:1;height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;font-size:17px;background:#fff;color:var(--ink);min-width:0}
+.sum{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;justify-content:space-between;gap:10px;margin-bottom:14px}
+.sum b{display:block;font-size:20px}
+.sum span{font-size:12px;color:var(--ink-2);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+.tiles{display:grid;grid-template-columns:1fr;gap:10px}
+.tile{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:0 16px;min-height:66px;font-size:18px;font-weight:700;color:var(--ink)}
+.tile:active{background:var(--fruit-l)}
+.tile .meta{font-size:13px;font-weight:600;color:var(--ink-2);text-align:right}
+.tile.done{border-color:#BFE3CD;background:var(--ok-l)}
+.tile.done .meta{color:var(--ok)}
+.tile.draft{border-color:#F3C9A9;background:var(--fruit-l)}
+.tile.draft .meta{color:var(--fruit-d)}
+.banner{background:var(--bad-l);color:var(--bad);border-radius:12px;padding:12px 14px;margin-bottom:12px;font-weight:600;font-size:14px}
+.banner button{margin-top:8px;background:var(--bad);color:#fff;border:0;border-radius:10px;height:40px;padding:0 16px;font-weight:700}
+
+/* branch screen */
+.tools{position:sticky;top:calc(56px + env(safe-area-inset-top));z-index:15;background:var(--bg);padding:10px 0 8px}
+.search{width:100%;height:48px;border:1.5px solid var(--line);border-radius:12px;padding:0 14px;font-size:17px;background:#fff;color:var(--ink)}
+.search:focus{outline:none;border-color:var(--fruit)}
+.tabs{display:flex;gap:8px;margin-top:8px}
+.tabs button{flex:1;height:44px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--ink-2);font-size:15px;font-weight:700}
+.tabs button.on{background:var(--fruit);border-color:var(--fruit);color:#fff}
+.rows{padding-bottom:150px}
+.row{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.row.has{border-color:var(--fruit);background:#FFFAF5}
+.r-top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.nm{font-size:18px;font-weight:700;flex:1;min-width:0}
+.unit{font-size:12px;font-weight:700;color:var(--ink-2);background:#F1EBE1;border-radius:6px;padding:3px 8px}
+.r-ctl{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:end}
+.qty{display:flex;align-items:stretch;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.qty button{width:44px;border:0;background:#F6F1E8;font-size:24px;font-weight:700;color:var(--fruit-d)}
+.qty button:active{background:var(--fruit-l)}
+.qty input{width:64px;height:48px;border:0;text-align:center;font-size:20px;font-weight:700;color:var(--ink);background:#fff;min-width:0}
+.qty input:focus,.pr input:focus{outline:none;background:var(--fruit-l)}
+.pr label{display:block;font-size:11px;color:var(--ink-2);font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px}
+.pr input{width:100%;height:48px;border:1.5px solid var(--line);border-radius:12px;text-align:center;font-size:18px;font-weight:600;background:#fff;color:var(--ink);min-width:0}
+.line{text-align:right;font-weight:700;font-size:17px;min-width:78px;padding-bottom:12px}
+.line small{display:block;font-size:11px;color:var(--ink-2);text-transform:uppercase;letter-spacing:.04em}
+.foot{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(120,70,20,.08);padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:25}
+.foot .in{max-width:640px;margin:0 auto}
+.tot{display:flex;justify-content:space-between;font-size:14px;color:var(--ink-2)}
+.tot b{color:var(--ink)}
+.tot.grand{font-size:19px;margin-top:2px}
+.tot.grand b{color:var(--fruit-d)}
+.foot .btn{margin-top:8px;height:52px}
+.empty{text-align:center;color:var(--ink-2);padding:30px 10px}
+
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(120px + env(safe-area-inset-bottom));background:#2A2118;color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;z-index:50;max-width:90%;text-align:center}
+.toast.ok{background:var(--ok)} .toast.bad{background:var(--bad)}
+.spin{width:18px;height:18px;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:s .7s linear infinite;display:inline-block}
+.dark-spin{border-color:rgba(224,90,23,.25);border-top-color:var(--fruit)}
+@keyframes s{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<!-- LOCK -->
+<div id="lock">
+  <div class="lock-card">
+    <div class="logo"><svg width="38" height="38" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="15" fill="#fff"/><circle cx="20" cy="20" r="11.5" fill="#E05A17"/><g stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M20 9v22M9 20h22M12.2 12.2l15.6 15.6M27.8 12.2L12.2 27.8"/></g></svg></div>
+    <h2>AseerTime Driver</h2>
+    <p>Enter your password to start</p>
+    <input class="field" type="password" id="pw" placeholder="Password" autocomplete="current-password">
+    <button class="btn" id="signIn">Sign in</button>
+    <label class="chk"><input type="checkbox" id="stay" checked> Stay signed in on this phone</label>
+    <div class="msg" id="lockMsg"></div>
+  </div>
+</div>
+
+<!-- HOME -->
+<div id="home" class="hidden">
+  <div class="bar"><h1>Today's deliveries<div class="sub" id="homeSub"></div></h1><button id="signOut">Sign out</button></div>
+  <div class="wrap">
+    <div class="datebox"><label for="date">Date</label><input type="date" id="date"></div>
+    <div id="homeBanner"></div>
+    <div class="sum"><div><span>Branches done</span><b id="sumDone">0 / 0</b></div><div style="text-align:right"><span>Total incl. VAT</span><b id="sumTotal">0.00</b></div></div>
+    <div class="tiles" id="tiles"></div>
+  </div>
+</div>
+
+<!-- BRANCH -->
+<div id="branch" class="hidden">
+  <div class="bar"><button id="back">&larr; Back</button><h1 id="brName"></h1></div>
+  <div class="wrap">
+    <div class="tools">
+      <input class="search" id="search" type="search" placeholder="Search items..." autocomplete="off">
+      <div class="tabs" id="tabs"><button data-t="fruit" class="on">Fruit</button><button data-t="veg">Veg</button><button data-t="entered">Entered <span id="enteredN">0</span></button></div>
+    </div>
+    <div class="rows" id="rows"></div>
+    <div style="padding-bottom:140px" id="delWrap"></div>
+  </div>
+  <div class="foot"><div class="in">
+    <div class="tot"><span>Net</span><b id="fNet">0.00</b></div>
+    <div class="tot"><span id="fVatL">VAT 5%</span><b id="fVat">0.00</b></div>
+    <div class="tot grand"><span>Total</span><b id="fTot">0.00</b></div>
+    <button class="btn" id="saveBtn">Save invoice</button>
+  </div></div>
+</div>
+
+<div id="toastHost"></div>
+
+<script>
+const GSCRIPT_URL = "https://script.google.com/macros/s/AKfycbyMNYT0w8XeiPSXW9_of3gA7fyS6EqCw842-YA5MfVMRdppDbkz_w5Wr9xZCviXSaJw/exec";
+const SECRET_TOKEN = "B_pS9joBTY2q0lCXopjE5xMegt4fCEl9sTsyNqSGFI0";
+const VAT_RATE = 0.05;
+
+const $ = id => document.getElementById(id);
+const esc = s => (s == null ? '' : String(s)).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const fmt = n => (isFinite(n) ? n : 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
+function todayStr() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+const LS = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+// Accept Arabic-Indic digits and comma decimals from phone keyboards
+function parseNum(s) {
+  if (s == null) return NaN;
+  s = String(s).replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x660).replace(/[\u06F0-\u06F9]/g, d => d.charCodeAt(0) - 0x6F0)
+    .replace(/\u066B|,/g, '.').replace(/[^\d.]/g, '');
+  if (!s) return NaN;
+  const parts = s.split('.'); if (parts.length > 2) s = parts[0] + '.' + parts.slice(1).join('');
+  return parseFloat(s);
+}
+
+/* ---------- storage (same Google Script as the main app) ---------- */
+async function gsRequest(params) {
+  const res = await fetch(GSCRIPT_URL, {
+    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ ...params, token: SECRET_TOKEN }).toString()
+  });
+  if (!res.ok) throw new Error('Could not reach the server');
+  const data = await res.json();
+  if (!data.success && data.error && data.error !== 'not_found') throw new Error(data.error);
+  return data;
+}
+async function gsGet(key) { const r = await gsRequest({ action: 'get', key }); return r.success ? { key, value: r.value } : null; }
+async function gsSet(key, value) { const r = await gsRequest({ action: 'set', key, value }); return !!r.success; }
+
+function toast(msg, kind) {
+  const el = document.createElement('div');
+  el.className = 'toast' + (kind ? ' ' + kind : ''); el.textContent = msg;
+  $('toastHost').appendChild(el);
+  setTimeout(() => { el.style.transition = 'opacity .3s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 320); }, 2400);
+}
+function show(id) { ['lock', 'home', 'branch'].forEach(x => $(x).classList.toggle('hidden', x !== id)); window.scrollTo(0, 0); }
+
+/* ---------- state ---------- */
+let items = [], branches = [];
+let date = todayStr();
+let dayData = { branches: {} };
+let cur = null;        // { bi, qty:{}, price:{}, tab, saved:bool }
+let draftTimer = null;
+let loadingDay = false;
+
+/* ---------- login ---------- */
+async function checkPassword(pw) {
+  const res = await gsGet('fruit_settings:driverPassword');
+  if (!res || !res.value) return 'unset';
+  return res.value === pw ? 'ok' : 'wrong';
+}
+async function signIn() {
+  const pw = $('pw').value.trim();
+  const btn = $('signIn');
+  if (!pw) { lockMsg('Type your password.', 'bad'); return; }
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Checking';
+  lockMsg('');
+  try {
+    const r = await checkPassword(pw);
+    if (r === 'ok') {
+      if ($('stay').checked) LS.set('atd_pw', pw); else LS.del('atd_pw');
+      await enterApp(); btn.disabled = false; btn.textContent = 'Sign in'; return;
+    }
+    lockMsg(r === 'unset' ? "Driver access isn't set up yet. Ask the manager." : 'Wrong password. Try again.', 'bad');
+  } catch (e) { lockMsg('No connection. Check your internet and try again.', 'bad'); }
+  btn.disabled = false; btn.textContent = 'Sign in';
+}
+function lockMsg(t, k) { const el = $('lockMsg'); el.textContent = t; el.className = 'msg' + (k ? ' ' + k : ''); }
+function signOut() { LS.del('atd_pw'); $('pw').value = ''; show('lock'); }
+
+/* ---------- catalog ---------- */
+async function loadCatalog() {
+  try {
+    const [it, br] = await Promise.all([gsGet('fruit_catalog:items'), gsGet('fruit_branches:list')]);
+    if (it && it.value) { items = JSON.parse(it.value); LS.set('atd_items', it.value); }
+    if (br && br.value) { branches = JSON.parse(br.value); LS.set('atd_branches', br.value); }
+  } catch (e) {
+    try { items = JSON.parse(LS.get('atd_items') || '[]'); branches = JSON.parse(LS.get('atd_branches') || '[]'); } catch (e2) {}
+  }
+  items = (items || []).map(i => ({ name: i.name, unit: i.unit || '', price: Number(i.price) || 0, category: i.category === 'veg' ? 'veg' : 'fruit' }));
+  branches = (branches || []).map(b => ({ name: b.name }));
+}
+
+/* ---------- home ---------- */
+async function enterApp() {
+  show('home');
+  $('date').value = date;
+  $('tiles').innerHTML = '<div class="empty"><span class="spin dark-spin"></span></div>';
+  await loadCatalog();
+  await loadDay();
+}
+async function loadDay() {
+  loadingDay = true; $('homeBanner').innerHTML = '';
+  try {
+    const res = await gsGet(`driver_day:${date}`);
+    dayData = res && res.value ? JSON.parse(res.value) : { branches: {} };
+    if (!dayData.branches) dayData.branches = {};
+  } catch (e) {
+    dayData = { branches: {} };
+    $('homeBanner').innerHTML = `<div class="banner">Couldn't load saved invoices for this day.<br><button id="retry">Try again</button></div>`;
+    $('retry').onclick = loadDay;
+  }
+  loadingDay = false;
+  renderHome();
+}
+function draftKey(b) { return `atd_draft:${date}:${b}`; }
+function hasDraft(b) {
+  const raw = LS.get(draftKey(b)); if (!raw) return false;
+  try { const d = JSON.parse(raw); return Object.values(d.qty || {}).some(v => v > 0); } catch (e) { return false; }
+}
+function renderHome() {
+  const [y, m, d] = date.split('-');
+  $('homeSub').textContent = `${d}/${m}/${y}`;
+  let done = 0, total = 0;
+  $('tiles').innerHTML = branches.map((b, i) => {
+    const inv = dayData.branches[b.name];
+    let cls = '', meta = 'Tap to enter';
+    if (inv) { done++; total += Number(inv.total) || 0; cls = ' done'; meta = `&#10003; AED ${fmt(inv.total)}<br>${(inv.lines || []).length} items`; }
+    else if (hasDraft(b.name)) { cls = ' draft'; meta = 'Unsaved draft'; }
+    return `<button class="tile${cls}" data-i="${i}"><span>${esc(b.name)}</span><span class="meta">${meta}</span></button>`;
+  }).join('') || '<div class="empty">No branches found.</div>';
+  $('sumDone').textContent = `${done} / ${branches.length}`;
+  $('sumTotal').textContent = fmt(total);
+}
+
+/* ---------- branch screen ---------- */
+function openBranch(bi) {
+  const name = branches[bi].name;
+  const inv = dayData.branches[name];
+  cur = { bi, qty: {}, price: {}, tab: 'fruit', saved: !!inv };
+  items.forEach(it => { cur.price[it.name] = it.price; });
+  if (inv) (inv.lines || []).forEach(l => { cur.qty[l.item] = Number(l.qty) || 0; cur.price[l.item] = Number(l.price) || 0; });
+  const raw = LS.get(draftKey(name));
+  if (raw) { try { const d = JSON.parse(raw); cur.qty = d.qty || {}; cur.price = { ...cur.price, ...(d.price || {}) }; } catch (e) {} }
+  $('brName').textContent = name;
+  $('search').value = '';
+  setTab('fruit');
+  buildRows();
+  $('delWrap').innerHTML = inv ? '<button class="btn danger" id="delBtn">Delete this saved invoice</button>' : '';
+  if (inv) $('delBtn').onclick = deleteInvoice;
+  show('branch');
+  recalc();
+}
+function setTab(t) {
+  cur.tab = t;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  applyFilter();
+}
+function buildRows() {
+  $('rows').innerHTML = items.map((it, i) => {
+    const q = cur.qty[it.name];
+    return `<div class="row" data-i="${i}">
+      <div class="r-top"><div class="nm">${esc(it.name)}</div>${it.unit ? `<span class="unit">${esc(it.unit)}</span>` : ''}</div>
+      <div class="r-ctl">
+        <div class="qty"><button data-a="dec" aria-label="Less">&minus;</button><input data-f="qty" inputmode="decimal" placeholder="0" value="${q > 0 ? q : ''}"><button data-a="inc" aria-label="More">+</button></div>
+        <div class="pr"><label>Price</label><input data-f="price" inputmode="decimal" value="${cur.price[it.name] || 0}"></div>
+        <div class="line"><small>Line</small><span data-l>0.00</span></div>
+      </div></div>`;
+  }).join('');
+}
+function applyFilter() {
+  const q = $('search').value.trim().toLowerCase();
+  document.querySelectorAll('#rows .row').forEach(row => {
+    const it = items[row.dataset.i];
+    let ok = true;
+    if (q) ok = it.name.toLowerCase().includes(q);
+    else if (cur.tab === 'entered') ok = (cur.qty[it.name] || 0) > 0;
+    else ok = it.category === cur.tab;
+    row.style.display = ok ? '' : 'none';
+  });
+}
+function recalc() {
+  let net = 0, n = 0;
+  document.querySelectorAll('#rows .row').forEach(row => {
+    const it = items[row.dataset.i];
+    const q = cur.qty[it.name] || 0, p = cur.price[it.name] || 0;
+    const line = q * p;
+    row.querySelector('[data-l]').textContent = fmt(line);
+    row.classList.toggle('has', q > 0);
+    if (q > 0) { net += line; n++; }
+  });
+  net = r2(net);
+  const vat = r2(net * VAT_RATE);
+  $('fNet').textContent = fmt(net); $('fVat').textContent = fmt(vat); $('fTot').textContent = fmt(net + vat);
+  $('fVatL').textContent = `VAT ${Math.round(VAT_RATE * 100)}%`;
+  $('enteredN').textContent = n;
+  $('saveBtn').disabled = n === 0;
+  return { net, vat, total: r2(net + vat), n };
+}
+function saveDraftSoon() {
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(() => {
+    if (!cur) return;
+    LS.set(draftKey(branches[cur.bi].name), JSON.stringify({ qty: cur.qty, price: cur.price }));
+  }, 350);
+}
+function onRowInput(e) {
+  const t = e.target, row = t.closest('.row'); if (!row) return;
+  const it = items[row.dataset.i];
+  if (t.dataset.f === 'qty') { const v = parseNum(t.value); cur.qty[it.name] = isNaN(v) ? 0 : v; }
+  else if (t.dataset.f === 'price') { const v = parseNum(t.value); cur.price[it.name] = isNaN(v) ? 0 : v; }
+  recalc(); saveDraftSoon();
+  if (cur.tab === 'entered' && t.dataset.f === 'qty') { /* keep row visible while typing */ }
+}
+function onRowClick(e) {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const row = b.closest('.row'), it = items[row.dataset.i], inp = row.querySelector('[data-f="qty"]');
+  let v = cur.qty[it.name] || 0;
+  v = b.dataset.a === 'inc' ? v + 1 : Math.max(0, v - 1);
+  v = Math.round(v * 1000) / 1000;
+  cur.qty[it.name] = v; inp.value = v > 0 ? v : '';
+  recalc(); saveDraftSoon();
+}
+
+async function saveInvoice() {
+  const name = branches[cur.bi].name;
+  const t = recalc();
+  if (!t.n) { toast('Enter at least one quantity', 'bad'); return; }
+  const lines = items.filter(it => (cur.qty[it.name] || 0) > 0).map(it => ({ item: it.name, unit: it.unit, qty: cur.qty[it.name], price: r2(cur.price[it.name] || 0) }));
+  const btn = $('saveBtn');
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Saving';
+  try {
+    // re-read the day first so another phone's saved branches aren't overwritten
+    const res = await gsGet(`driver_day:${date}`);
+    const day = res && res.value ? JSON.parse(res.value) : { branches: {} };
+    if (!day.branches) day.branches = {};
+    day.branches[name] = { lines, net: t.net, vat: t.vat, total: t.total, vatRate: VAT_RATE, savedAt: new Date().toISOString() };
+    const ok = await gsSet(`driver_day:${date}`, JSON.stringify(day));
+    if (!ok) throw new Error('save');
+    dayData = day; LS.del(draftKey(name));
+    toast(`Saved ${name} · AED ${fmt(t.total)}`, 'ok');
+    cur = null; renderHome(); show('home');
+  } catch (e) {
+    toast("Couldn't save. Your entries are kept — try again.", 'bad');
+  }
+  btn.innerHTML = 'Save invoice'; if (cur) recalc();
+}
+async function deleteInvoice() {
+  const name = branches[cur.bi].name;
+  if (!confirm(`Delete the saved invoice for ${name}?`)) return;
+  try {
+    const res = await gsGet(`driver_day:${date}`);
+    const day = res && res.value ? JSON.parse(res.value) : { branches: {} };
+    if (day.branches) delete day.branches[name];
+    if (!(await gsSet(`driver_day:${date}`, JSON.stringify(day)))) throw new Error('save');
+    dayData = day; LS.del(draftKey(name));
+    toast('Invoice deleted', 'ok'); cur = null; renderHome(); show('home');
+  } catch (e) { toast("Couldn't delete. Try again.", 'bad'); }
+}
+
+/* ---------- wiring ---------- */
+$('signIn').onclick = signIn;
+$('pw').addEventListener('keydown', e => { if (e.key === 'Enter') signIn(); });
+$('signOut').onclick = signOut;
+$('date').addEventListener('change', e => { if (e.target.value) { date = e.target.value; loadDay(); } });
+$('tiles').addEventListener('click', e => { const b = e.target.closest('.tile'); if (b && !loadingDay) openBranch(Number(b.dataset.i)); });
+$('back').onclick = () => { if (draftTimer) { clearTimeout(draftTimer); if (cur) LS.set(draftKey(branches[cur.bi].name), JSON.stringify({ qty: cur.qty, price: cur.price })); } cur = null; renderHome(); show('home'); };
+$('rows').addEventListener('input', onRowInput);
+$('rows').addEventListener('click', onRowClick);
+$('rows').addEventListener('focusin', e => { if (e.target.tagName === 'INPUT') setTimeout(() => e.target.select(), 0); });
+$('search').addEventListener('input', applyFilter);
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (b) { $('search').value = ''; setTab(b.dataset.t); } });
+$('saveBtn').onclick = saveInvoice;
+
+// stay signed in: re-check the saved password so a changed password logs the driver out
+(async function auto() {
+  const pw = LS.get('atd_pw');
+  if (!pw) { show('lock'); return; }
+  show('lock'); lockMsg('Signing in...');
+  try {
+    const r = await checkPassword(pw);
+    if (r === 'ok') { lockMsg(''); await enterApp(); return; }
+    LS.del('atd_pw'); lockMsg(r === 'unset' ? "Driver access isn't set up yet. Ask the manager." : 'Password changed. Sign in again.', 'bad');
+  } catch (e) {
+    lockMsg('No connection. Check your internet and reopen.', 'bad');
+  }
+})();
+</script>
+</body>
+</html>

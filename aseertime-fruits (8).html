@@ -1,0 +1,2684 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<link rel="manifest" href="./at-manifest.json">
+<meta name="theme-color" content="#E85D19">
+<link rel="icon" href="./at-icon-192.png" sizes="192x192" type="image/png">
+<link rel="icon" href="./at-icon-512.png" sizes="512x512" type="image/png">
+<link rel="apple-touch-icon" href="./at-icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>AseerTime Fruits — Ordering &amp; Accounts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>
+:root{
+  --ink:#1B1712;
+  --ink-2:#55493E;
+  --muted:#948576;
+  --paper:#FBF8F3;
+  --surface:#FFFFFF;
+  --line:#EDE3D6;
+  --line-2:#F5EEE3;
+  --fruit:#E05A17;
+  --fruit-2:#FF7A33;
+  --fruit-soft:#FDECDF;
+  --veg:#2E8B4F;
+  --veg-soft:#E8F5EC;
+  --ok:#1F8A50;
+  --warn:#B4740D;
+  --bad:#CC3527;
+  --focus:#E05A17;
+  --radius:12px;
+  --shadow-s:0 1px 2px rgba(27,23,18,.05);
+  --shadow-m:0 6px 24px -12px rgba(27,23,18,.28);
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;font-family:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;
+  background:var(--paper);color:var(--ink);direction:ltr;
+  -webkit-font-smoothing:antialiased;font-size:14px;line-height:1.5;
+}
+.num,.mono{font-family:var(--mono);font-feature-settings:"tnum" 1;letter-spacing:-.2px}
+button{font-family:inherit}
+input,select,textarea{font-family:inherit}
+
+/* ===== Lock screen ===== */
+#lockScreen{min-height:100dvh;display:grid;place-items:center;padding:24px;
+  background:
+    radial-gradient(120% 80% at 100% 0%, #3A1B06 0%, transparent 60%),
+    linear-gradient(160deg,#140D07 0%,#3A2410 55%,#B4470E 100%);}
+.lock-card{width:100%;max-width:400px;background:var(--surface);border-radius:18px;padding:30px 26px;box-shadow:0 30px 60px -20px rgba(0,0,0,.55)}
+.lock-mark{display:flex;align-items:center;gap:10px;margin-bottom:22px}
+.lock-mark .dot{width:34px;height:34px;border-radius:10px;background:var(--fruit);display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px}
+.lock-mark b{font-size:15px;display:block;line-height:1.2}
+.lock-mark span{font-size:11px;color:var(--muted);font-family:var(--mono);letter-spacing:.6px}
+.lock-card h1{margin:0 0 6px;font-size:19px;font-weight:800}
+.lock-card p.sub{margin:0 0 20px;font-size:13px;color:var(--muted)}
+
+/* ===== Shell ===== */
+#app{display:none;min-height:100dvh}
+#app.on{display:flex}
+.rail{
+  width:236px;flex:0 0 236px;background:#221A12;color:#F4ECE1;
+  padding:20px 14px;position:sticky;top:0;height:100dvh;overflow:auto;
+}
+.brand{display:flex;align-items:center;gap:10px;padding:0 6px 18px;margin-bottom:14px;border-bottom:1px solid rgba(255,255,255,.1)}
+.brand .dot{width:34px;height:34px;border-radius:10px;background:#fff;color:var(--fruit);display:grid;place-items:center;font-weight:900;font-size:15px}
+.brand b{font-size:14px;display:block;line-height:1.25}
+.brand span{font-size:10.5px;color:#C7B6A4;font-family:var(--mono);letter-spacing:.7px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav-h{font-size:10.5px;font-family:var(--mono);letter-spacing:1px;color:#A6957F;padding:14px 8px 6px}
+.nav-btn{
+  display:flex;align-items:center;gap:9px;width:100%;text-align:start;
+  padding:9px 10px;border-radius:9px;border:0;background:transparent;color:#E6D9C8;
+  font-size:13.5px;font-weight:600;cursor:pointer;transition:background .14s,color .14s;
+}
+.nav-btn:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav-btn.active{background:#fff;color:#221A12;font-weight:700}
+.nav-btn .ic{width:18px;text-align:center;font-size:14px;opacity:.9}
+.rail-foot{margin-top:22px;padding:12px 10px;border-top:1px solid rgba(255,255,255,.1);font-size:11px;color:#A6957F;font-family:var(--mono)}
+
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{
+  position:sticky;top:0;z-index:30;background:rgba(246,244,241,.92);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);padding:16px 26px;display:flex;align-items:flex-end;gap:16px;justify-content:space-between;flex-wrap:wrap;
+}
+.topbar h1{margin:0;font-size:19px;font-weight:800;letter-spacing:-.2px}
+.topbar p{margin:3px 0 0;font-size:12.5px;color:var(--muted)}
+.topbar .right{display:flex;align-items:center;gap:8px}
+.content{padding:22px 26px 40px;max-width:1600px;width:100%}
+
+/* ===== Cards ===== */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-s);margin-bottom:16px}
+.card-h{padding:14px 18px;border-bottom:1px solid var(--line-2);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.card-h h2{margin:0;font-size:14.5px;font-weight:800}
+.card-h p{margin:3px 0 0;font-size:12px;color:var(--muted);max-width:70ch}
+.card-b{padding:18px}
+.card-b.tight{padding:0}
+
+/* ===== Forms ===== */
+.field{display:block;min-width:0}
+label{display:block;font-size:10.5px;font-family:var(--mono);letter-spacing:.7px;color:var(--muted);margin-bottom:6px;text-transform:uppercase}
+input[type=text],input[type=number],input[type=password],input[type=date],input[type=file],select{
+  width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);
+  font-size:13.5px;transition:border-color .14s,box-shadow .14s;
+}
+input[type=number],input[type=date]{font-family:var(--mono)}
+input:focus,select:focus,button:focus-visible{outline:none;border-color:var(--focus);box-shadow:0 0 0 3px rgba(126,20,22,.12)}
+button:focus-visible{box-shadow:0 0 0 3px rgba(126,20,22,.22)}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g-end{align-items:end}
+.hint{margin:10px 0 0;font-size:12px;color:var(--muted);min-height:1em}
+.hint.ok{color:var(--ok)}.hint.bad{color:var(--bad)}
+.check{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-2);cursor:pointer;user-select:none}
+.check input{width:16px;height:16px;accent-color:var(--fruit)}
+
+/* ===== Buttons ===== */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 16px;border-radius:9px;border:1px solid transparent;
+  font-size:13px;font-weight:700;cursor:pointer;transition:background .14s,border-color .14s,color .14s;white-space:nowrap}
+.btn-primary{background:var(--fruit);color:#fff}
+.btn-primary:hover{background:#B94A10}
+.btn-primary:disabled{background:#E7DCCC;color:#fff;cursor:not-allowed}
+.btn-ghost{background:#fff;color:var(--ink);border-color:var(--line)}
+.btn-ghost:hover{background:var(--paper);border-color:#D6CEC7}
+.btn-quiet{background:transparent;color:var(--fruit);border:0;padding:6px 8px;font-size:12.5px}
+.btn-quiet:hover{background:var(--fruit-soft);border-radius:7px}
+.btn-quiet.grey{color:var(--muted)}
+.btn-danger{background:#fff;color:var(--bad);border-color:#EFD5D5}
+.btn-danger:hover{background:#FCEEEE}
+.btn-sm{padding:7px 11px;font-size:12px}
+.btn-block{width:100%}
+.icon-btn{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink-2);cursor:pointer;font-size:15px;line-height:1}
+.icon-btn:hover{background:var(--paper)}
+.icon-btn.danger{color:var(--bad);border-color:#EFD5D5}
+.icon-btn.danger:hover{background:#FCEEEE}
+
+/* ===== Chips / badges ===== */
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700}
+.badge.fruit{background:var(--fruit-soft);color:var(--fruit)}
+.badge.veg{background:var(--veg-soft);color:var(--veg)}
+.badge.ok{background:#E8F3EC;color:var(--ok)}
+.badge.warn{background:#FBF1DF;color:var(--warn)}
+.badge.bad{background:#FBEAEA;color:var(--bad)}
+.badge.grey{background:var(--paper);color:var(--muted)}
+
+/* ===== Stats ===== */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow-s)}
+.stat .l{font-size:10.5px;font-family:var(--mono);letter-spacing:.7px;color:var(--muted);text-transform:uppercase}
+.stat .n{font-family:var(--mono);font-size:22px;font-weight:600;margin-top:6px;letter-spacing:-.5px}
+.stat .n small{font-size:11px;color:var(--muted);font-weight:400;margin-inline-start:4px}
+.stat.f{border-top:2px solid var(--fruit)}
+.stat.v{border-top:2px solid var(--veg)}
+.stat.t{border-top:2px solid var(--ink)}
+
+/* ===== Tables ===== */
+.tbl-scroll{overflow:auto;border-radius:0 0 var(--radius) var(--radius);max-height:78vh}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+th,td{padding:9px 10px;text-align:start;border-bottom:1px solid var(--line-2);white-space:nowrap;background:#fff}
+thead th{
+  position:sticky;top:0;z-index:5;background:#FAF8F6;color:var(--ink-2);
+  font-size:10.5px;font-family:var(--mono);letter-spacing:.6px;text-transform:uppercase;font-weight:600;
+  border-bottom:1px solid var(--line);
+}
+td.n,th.n{text-align:center;font-family:var(--mono);font-feature-settings:"tnum" 1}
+tbody tr:hover td{background:#FDFBF9}
+tr.band td{background:#F4F0EC;font-weight:800;font-size:12px;color:var(--ink);border-bottom:1px solid var(--line)}
+tr.band.fruit td.stick-start{box-shadow:inset 3px 0 0 var(--fruit)}
+tr.band.veg td.stick-start{box-shadow:inset 3px 0 0 var(--veg)}
+tr.total td{background:#F4F0EC;font-weight:800;border-top:1px solid var(--line)}
+.stick-start{position:sticky;inset-inline-start:0;z-index:4;width:180px;min-width:180px;max-width:180px}
+thead .stick-start{z-index:6}
+.stick-2{position:sticky;inset-inline-start:180px;z-index:4;min-width:104px}
+thead .stick-2{z-index:6}
+.stick-2::after{content:'';position:absolute;inset-block:0;inset-inline-end:-1px;width:1px;background:var(--line)}
+
+/* ===== Table zoom ===== */
+.zoom-lg table{font-size:15px}
+.zoom-lg .cell-in,.zoom-lg .price-in{width:96px;padding:9px 8px;font-size:15px}
+.zoom-lg th,.zoom-lg td{padding:12px 12px}
+.zoom-lg .it-name{font-size:15px}
+.zoom-lg .stick-start{width:210px;min-width:210px;max-width:210px}
+.zoom-lg .stick-2{inset-inline-start:210px;min-width:120px}
+.zoom-lg thead th{font-size:11.5px}
+.zoom-xl table{font-size:18px}
+.zoom-xl .cell-in,.zoom-xl .price-in{width:112px;padding:12px 9px;font-size:19px;font-weight:600}
+.zoom-xl th,.zoom-xl td{padding:15px 13px}
+.zoom-xl .it-name{font-size:17px}
+.zoom-xl .stick-start{width:240px;min-width:240px;max-width:240px}
+.zoom-xl .stick-2{inset-inline-start:240px;min-width:136px}
+.zoom-xl .it-unit{font-size:12px}
+.zoom-xl thead th{font-size:12.5px}
+
+.card.fs{position:fixed;inset:0;z-index:70;margin:0;border-radius:0;display:flex;flex-direction:column;box-shadow:none}
+.card.fs .card-b{flex:1;min-height:0;padding:0}
+.card.fs .tbl-scroll{max-height:none;height:100%;border-radius:0}
+body.fs-on{overflow:hidden}
+.it-name{font-weight:600}
+.it-unit{font-family:var(--mono);font-size:10.5px;color:var(--muted);text-transform:uppercase}
+.cell-in::-webkit-outer-spin-button,.cell-in::-webkit-inner-spin-button,
+.price-in::-webkit-outer-spin-button,.price-in::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.cell-in,.price-in{-moz-appearance:textfield;appearance:textfield}
+.cell-in{width:78px;padding:6px 7px;text-align:center;font-size:12.5px;border-radius:7px;border:1px solid transparent;background:transparent;font-family:var(--mono)}
+.cell-in:hover{border-color:var(--line)}
+.cell-in:focus{background:#fff;border-color:var(--focus)}
+.cell-in.filled{background:#FBF7F2;font-weight:600}
+.price-in{width:88px;max-width:100%;padding:6px 7px;text-align:center;font-size:12.5px;border-radius:7px;border:1px dashed var(--line);background:#fff;font-family:var(--mono)}
+.price-in:focus{border-style:solid;border-color:var(--focus)}
+.empty{padding:26px;text-align:center;color:var(--muted);font-size:13px}
+.empty b{display:block;color:var(--ink);font-size:14px;margin-bottom:4px}
+
+/* ===== Sticky action bar ===== */
+.actionbar{
+  position:sticky;bottom:0;z-index:25;margin:16px -26px -40px;padding:12px 26px calc(12px + env(safe-area-inset-bottom));
+  background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border-top:1px solid var(--line);
+  display:flex;align-items:center;gap:18px;flex-wrap:wrap;justify-content:space-between;
+}
+.ab-figs{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.ab-fig .l{font-size:10px;font-family:var(--mono);letter-spacing:.6px;color:var(--muted);text-transform:uppercase}
+.ab-fig .v{font-family:var(--mono);font-size:16px;font-weight:600}
+.ab-fig .v.f{color:var(--fruit)}.ab-fig .v.v{color:var(--veg)}
+.ab-sep{width:1px;height:28px;background:var(--line)}
+
+/* ===== Toasts ===== */
+#toastHost{position:fixed;inset-block-end:22px;inset-inline-start:50%;transform:translateX(50%);z-index:100;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.toast{background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:var(--shadow-m);animation:tin .22s ease}
+.toast.ok{background:#1E5C42}.toast.bad{background:#8B1C1C}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ===== Misc ===== */
+.view{display:none}.view.on{display:block}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.divider{height:1px;background:var(--line-2);margin:16px 0}
+.note{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:11px 13px;font-size:12.5px;color:var(--ink-2)}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.toolbar .search{min-width:190px;flex:1}
+.seg{display:inline-flex;background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:2px}
+.seg button{border:0;background:transparent;padding:6px 12px;border-radius:7px;font-size:12.5px;font-weight:700;color:var(--ink-2);cursor:pointer}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:var(--shadow-s)}
+
+
+@media (max-width:900px){
+  #app.on{flex-direction:column}
+  .rail{width:100%;flex:none;height:auto;position:sticky;top:0;z-index:40;padding:10px 12px;display:flex;align-items:center;gap:12px;overflow:visible}
+  .brand{padding:0;margin:0;border:0;flex:0 0 auto}
+  .brand span{display:none}
+  .nav{flex-direction:row;overflow-x:auto;gap:6px;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+  .nav-h,.rail-foot{display:none}
+  .nav-btn{padding:8px 12px;font-size:12.5px;white-space:nowrap}
+  .topbar{padding:14px 16px;position:static}
+  .content{padding:16px 16px 30px}
+  .actionbar{margin:16px -16px -30px;padding-inline:16px}
+  .bcontent{padding:14px 14px 30px}
+  .bcontent .actionbar{margin:16px -14px -30px;padding-inline:14px}
+  .actionbar{gap:10px}
+  .ab-figs{gap:12px}
+  .g2,.g3,.g4{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{.rail,.actionbar,.topbar .right,.toolbar{display:none}.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div id="lockScreen">
+  <div class="lock-card">
+    <div class="lock-mark">
+      <div class="dot"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="9.4" stroke="currentColor" stroke-width="1.7"/><path d="M12 2.6v18.8M2.6 12h18.8M5.4 5.4l13.2 13.2M18.6 5.4L5.4 18.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></div>
+      <div><b>AseerTime Fruits</b><span>DUBAI · WHOLESALE ORDERING</span></div>
+    </div>
+    <h1>Fruit &amp; Veg Ordering</h1>
+    <p class="sub">Enter the password to open the admin dashboard.</p>
+    <div class="field" style="margin-bottom:14px">
+      <label for="passwordInput">Password</label>
+      <input type="password" id="passwordInput" placeholder="••••••••" autocomplete="current-password">
+    </div>
+    <button class="btn btn-primary btn-block" id="unlockBtn">Sign in</button>
+    <p class="hint bad" id="passwordError"></p>
+  </div>
+</div>
+
+<div id="app">
+  <aside class="rail">
+    <div class="brand">
+      <div class="dot"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="9.4" stroke="currentColor" stroke-width="1.7"/><path d="M12 2.6v18.8M2.6 12h18.8M5.4 5.4l13.2 13.2M18.6 5.4L5.4 18.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></div>
+      <div><b>AseerTime Fruits</b><span>ORDERING &amp; ACCOUNTS</span></div>
+    </div>
+    <nav class="nav">
+      <div class="nav-h">Daily Ops</div>
+      <button class="nav-btn active" data-view="entry"><span class="ic">▦</span> Daily Distribution</button>
+      <button class="nav-btn" data-view="summary"><span class="ic">∑</span> Item Summary</button>
+      <button class="nav-btn" data-view="prices"><span class="ic">₪</span> Update Prices</button>
+      <div class="nav-h">Accounting</div>
+      <button class="nav-btn" data-view="journal"><span class="ic">⌸</span> Journal Entry</button>
+      <div class="nav-h">Settings</div>
+      <button class="nav-btn" data-view="items"><span class="ic">◇</span> Items</button>
+      <button class="nav-btn" data-view="branches"><span class="ic">⌂</span> Branches</button>
+      <button class="nav-btn" data-view="settings"><span class="ic">⚙</span> General Settings</button>
+    </nav>
+    <div class="rail-foot" id="railFoot">—</div>
+  </aside>
+
+  <main>
+    <div class="topbar">
+      <div>
+        <h1 id="pageTitle">Daily Distribution</h1>
+        <p id="pageSub">Split today's quantities across branches and reconcile against market invoices.</p>
+      </div>
+      <div class="right" id="topbarActions"></div>
+    </div>
+
+    <div class="content">
+
+      <!-- ============ DAILY ENTRY ============ -->
+      <section class="view on" id="view-entry">
+        <div class="card">
+          <div class="card-b">
+            <div class="grid g4 g-end">
+              <div class="field">
+                <label for="entryDate">Today's date</label>
+                <input type="date" id="entryDate">
+              </div>
+              <div class="field">
+                <label for="entrySearch">Search items</label>
+                <input type="text" id="entrySearch" class="search" placeholder="Type an item name...">
+              </div>
+              <div class="field">
+                <label>View</label>
+                <div class="seg" id="entryFilter">
+                  <button data-f="all" class="on">All</button>
+                  <button data-f="fruit">Fruit</button>
+                  <button data-f="veg">Veg</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>Options</label>
+                <label class="check"><input type="checkbox" id="entryHideEmpty"> Hide empty items</label>
+              </div>
+            </div>
+            <div style="margin-top:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+              <button class="btn btn-ghost btn-sm" id="driverImportBtn">Import driver deliveries</button>
+              <span class="hint" id="driverImportHint" style="margin:0"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats">
+          <div class="stat t"><div class="l">Today's total</div><div class="n" id="sTotal">0.00<small>AED</small></div></div>
+          <div class="stat f"><div class="l">Fruit value</div><div class="n" id="sFruit">0.00</div></div>
+          <div class="stat v"><div class="l">Veg value</div><div class="n" id="sVeg">0.00</div></div>
+          <div class="stat"><div class="l">Branches with quantities</div><div class="n" id="sBranches">0</div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-h">
+            <div>
+              <h2>Daily distribution grid</h2>
+              <p>Items in rows, branches in columns. An empty cell = zero, and value is calculated from today's price.</p>
+            </div>
+            <div class="toolbar">
+              <div class="seg" id="entryZoom">
+                <button data-z="" class="on">Normal</button>
+                <button data-z="zoom-lg">Large</button>
+                <button data-z="zoom-xl">X-Large</button>
+              </div>
+              <button class="btn btn-ghost btn-sm" id="entryFsBtn">Full screen</button>
+              <button class="btn btn-ghost btn-sm" id="entryClearBtn">Clear quantities</button>
+              <button class="btn btn-ghost btn-sm" id="entryExportBtn">Export to Excel</button>
+            </div>
+          </div>
+          <div class="card-b tight">
+            <div class="tbl-scroll"><div id="entryGrid"><p class="empty">Pick a date first.</p></div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h">
+            <div>
+              <h2>Match market invoices</h2>
+              <p>Enter the invoice total and tax, and check the variance before saving.</p>
+            </div>
+            <span class="badge grey" id="reconBadge">Awaiting figures</span>
+          </div>
+          <div class="card-b">
+            <div class="grid g3 g-end">
+              <div class="field">
+                <label for="entryInvoiceTotalInput">Invoice total</label>
+                <input type="number" id="entryInvoiceTotalInput" min="0" step="0.01" value="0">
+              </div>
+              <div class="field">
+                <label for="entryTaxInput">Tax</label>
+                <input type="number" id="entryTaxInput" min="0" step="0.01" value="0">
+              </div>
+              <div class="field">
+                <label>Variance</label>
+                <div class="n" id="reconDiff" style="font-family:var(--mono);font-size:20px;font-weight:600">0.00</div>
+              </div>
+            </div>
+            <p class="hint" id="reconHint">Variance = Invoice total − (Today's total + Tax).</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h">
+            <div>
+              <h2>Import market order from PDF or Excel</h2>
+              <p>Upload the usual order sheet as a PDF or the master Excel file — we'll read the quantities into the grid above. Review before saving. A photo/screenshot won't work reliably; use the real PDF or .xlsx file.</p>
+            </div>
+          </div>
+          <div class="card-b">
+            <div class="grid g2 g-end">
+              <div class="field">
+                <label for="pdfImportFile">Order file (PDF or Excel)</label>
+                <input type="file" id="pdfImportFile" accept="application/pdf,.xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel">
+              </div>
+              <div><button class="btn btn-ghost" id="pdfImportBtn">Extract quantities</button></div>
+            </div>
+            <p class="hint" id="pdfImportHint"></p>
+            <div class="note" id="pdfReport" style="display:none;margin-top:12px;line-height:1.9"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h">
+            <div>
+              <h2>Scan import — MOJ Albahar sheet</h2>
+              <p>For the MOJ Albahar order sheet, which only ever arrives as a photo of a printed page. Upload a clear, straight photo or scan (a phone document-scanner app works best) and we'll read the grid cell by cell and cross-check the totals row. Review carefully before saving — this is OCR on a photo, so it's less certain than the PDF/Excel import above.</p>
+            </div>
+          </div>
+          <div class="card-b">
+            <div class="grid g2 g-end">
+              <div class="field">
+                <label for="mojImportFile">Photo or scan (JPG, PNG or PDF)</label>
+                <input type="file" id="mojImportFile" accept="image/*,application/pdf">
+              </div>
+              <div><button class="btn btn-ghost" id="mojImportBtn">Read scan</button></div>
+            </div>
+            <p class="hint" id="mojImportHint"></p>
+            <div class="note" id="mojReport" style="display:none;margin-top:12px;line-height:1.9"></div>
+          </div>
+        </div>
+
+        <div class="actionbar">
+          <div class="ab-figs">
+            <div class="ab-fig"><div class="l">Today's total</div><div class="v" id="abTotal">0.00</div></div>
+            <div class="ab-sep"></div>
+            <div class="ab-fig"><div class="l">Fruit</div><div class="v f" id="abFruit">0.00</div></div>
+            <div class="ab-fig"><div class="l">Veg</div><div class="v v" id="abVeg">0.00</div></div>
+            <div class="ab-sep"></div>
+            <div class="ab-fig"><div class="l">Variance vs. invoices</div><div class="v" id="abDiff">0.00</div></div>
+          </div>
+          <button class="btn btn-primary" id="saveEntryBtn">Save today's data</button>
+        </div>
+      </section>
+
+
+      <!-- ============ ITEMS SUMMARY ============ -->
+      <section class="view" id="view-summary">
+        <div class="card">
+          <div class="card-b">
+            <div class="grid g3 g-end">
+              <div class="field">
+                <label for="summaryFrom">From date</label>
+                <input type="date" id="summaryFrom">
+              </div>
+              <div class="field">
+                <label for="summaryTo">To date</label>
+                <input type="date" id="summaryTo">
+              </div>
+              <div><button class="btn btn-primary btn-block" id="summaryBtn">Show summary</button></div>
+            </div>
+            <div style="margin-top:12px">
+              <div class="seg" id="summaryMode">
+                <button data-m="totals" class="on">Item totals</button>
+                <button data-m="branch">By branch</button>
+              </div>
+            </div>
+            <p class="hint" id="summaryHint">For a single day, set both dates the same.</p>
+          </div>
+        </div>
+
+        <div class="stats" id="summaryStats" style="display:none">
+          <div class="stat t"><div class="l">Total value</div><div class="n" id="sumTotal">0.00</div></div>
+          <div class="stat f"><div class="l">Fruit</div><div class="n" id="sumFruit">0.00</div></div>
+          <div class="stat v"><div class="l">Veg</div><div class="n" id="sumVeg">0.00</div></div>
+          <div class="stat"><div class="l">Days with data</div><div class="n" id="sumDays">0</div></div>
+        </div>
+
+        <div class="card" id="summaryCard" style="display:none">
+          <div class="card-h">
+            <div><h2>Item quantities &amp; values</h2><p id="summaryRange"></p></div>
+            <button class="btn btn-ghost btn-sm" id="summaryExportBtn">Export to Excel</button>
+          </div>
+          <div class="card-b tight"><div class="tbl-scroll"><div id="summaryWrap"></div></div></div>
+        </div>
+
+        <div class="card" id="summaryBranchCard" style="display:none">
+          <div class="card-h">
+            <div><h2>Quantity per branch, per item</h2><p id="summaryBranchRange"></p></div>
+            <button class="btn btn-ghost btn-sm" id="summaryBranchExportBtn">Export to Excel</button>
+          </div>
+          <div class="card-b tight"><div class="tbl-scroll"><div id="summaryBranchWrap"></div></div></div>
+        </div>
+      </section>
+
+      <!-- ============ PRICE UPDATE ============ -->
+      <section class="view" id="view-prices">
+        <div class="card">
+          <div class="card-h">
+            <div>
+              <h2>Update prices from a supplier invoice</h2>
+              <p>Upload the market invoice (PDF or photo). We'll read items and prices with OCR and match them to the catalog — review each match before confirming.</p>
+            </div>
+          </div>
+          <div class="card-b">
+            <div class="grid g2 g-end">
+              <div class="field">
+                <label for="priceInvoiceFile">Invoice file</label>
+                <input type="file" id="priceInvoiceFile" accept="application/pdf,image/*">
+              </div>
+              <div><button class="btn btn-primary" id="priceExtractBtn">Read invoice</button></div>
+            </div>
+            <p class="hint" id="priceExtractHint"></p>
+          </div>
+        </div>
+
+        <div class="card" id="priceReviewCard" style="display:none">
+          <div class="card-h">
+            <div><h2>Review before updating</h2><p>Uncheck any row you're not sure about.</p></div>
+            <span class="badge grey" id="priceCountBadge">0 rows</span>
+          </div>
+          <div class="card-b tight"><div class="tbl-scroll"><div id="priceReviewWrap"></div></div></div>
+          <div class="card-b" style="border-top:1px solid var(--line-2)">
+            <button class="btn btn-primary btn-block" id="priceApplyBtn">Update confirmed prices</button>
+            <p class="hint" id="priceApplyHint"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ JOURNAL ============ -->
+      <section class="view" id="view-journal">
+        <div class="card">
+          <div class="card-h">
+            <div>
+              <h2>Generate journal entry</h2>
+              <p>Produces one line per branch, split between the fruit account and the veg account per that branch's settings.</p>
+            </div>
+          </div>
+          <div class="card-b">
+            <div class="grid g3 g-end">
+              <div class="field"><label for="journalFrom">From date</label><input type="date" id="journalFrom"></div>
+              <div class="field"><label for="journalTo">To date</label><input type="date" id="journalTo"></div>
+              <div><button class="btn btn-primary btn-block" id="journalBtn">Generate entry</button></div>
+            </div>
+            <p class="hint" id="journalHint"></p>
+          </div>
+        </div>
+
+        <div class="stats" id="journalStats" style="display:none">
+          <div class="stat t"><div class="l">Entry total</div><div class="n" id="jTotal">0.00</div></div>
+          <div class="stat f"><div class="l">Fruit account</div><div class="n" id="jFruit">0.00</div></div>
+          <div class="stat v"><div class="l">Veg account</div><div class="n" id="jVeg">0.00</div></div>
+          <div class="stat"><div class="l">Lines</div><div class="n" id="jRows">0</div></div>
+        </div>
+
+        <div class="card" id="journalResultCard" style="display:none">
+          <div class="card-h">
+            <div><h2>Entry lines</h2><p>You can edit the reference number on any line before exporting.</p></div>
+            <button class="btn btn-ghost btn-sm" id="journalExportBtn">Export to Excel</button>
+          </div>
+          <div class="card-b tight"><div class="tbl-scroll"><div id="journalTableWrap"></div></div></div>
+        </div>
+      </section>
+
+      <!-- ============ ITEMS ============ -->
+      <section class="view" id="view-items">
+        <div class="card">
+          <div class="card-h"><div><h2>Add an item</h2><p>The category decides which account the item posts to in the journal.</p></div></div>
+          <div class="card-b">
+            <div class="grid g4 g-end">
+              <div class="field"><label for="newItemName">Item name</label><input type="text" id="newItemName" placeholder="Green Apple"></div>
+              <div class="field"><label for="newItemUnit">Unit</label><input type="text" id="newItemUnit" placeholder="KG / PKT / PC"></div>
+              <div class="field"><label for="newItemPrice">Price</label><input type="number" id="newItemPrice" min="0" step="0.01" placeholder="0.00"></div>
+              <div class="field"><label for="newItemCat">Category</label>
+                <select id="newItemCat"><option value="fruit">Fruit</option><option value="veg">Veg</option></select>
+              </div>
+            </div>
+            <div style="margin-top:12px"><button class="btn btn-primary" id="addItemBtn">Add item</button></div>
+            <p class="hint" id="itemHint"></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h">
+            <div><h2>Catalog <span class="badge grey" id="itemCount">0</span></h2></div>
+            <div class="toolbar">
+              <input type="text" id="itemSearchInput" class="search" placeholder="Search items...">
+              <div class="seg" id="itemFilter">
+                <button data-f="all" class="on">All</button>
+                <button data-f="fruit">Fruit</button>
+                <button data-f="veg">Veg</button>
+              </div>
+            </div>
+          </div>
+          <div class="card-b tight"><div class="tbl-scroll"><div id="itemsListWrap"><p class="empty">Loading...</p></div></div></div>
+        </div>
+      </section>
+
+      <!-- ============ BRANCHES ============ -->
+      <section class="view" id="view-branches">
+        <div class="card">
+          <div class="card-h"><div><h2>Add a branch</h2><p>Each branch has a fruit account, a veg account, and a cost center.</p></div></div>
+          <div class="card-b">
+            <div class="grid g4 g-end">
+              <div class="field"><label for="newBranchName">Branch name</label><input type="text" id="newBranchName" placeholder="Barsha"></div>
+              <div class="field"><label for="newBranchAccount">Fruit account</label><input type="text" id="newBranchAccount" placeholder="110402100"></div>
+              <div class="field"><label for="newBranchVegAccount">Veg account</label><input type="text" id="newBranchVegAccount" placeholder="110402100"></div>
+              <div class="field"><label for="newBranchCostCenter">Cost center</label><input type="text" id="newBranchCostCenter" placeholder="621"></div>
+            </div>
+            <div style="margin-top:12px;display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+              <label class="check"><input type="checkbox" id="newBranchFruitOnly"> All expenses post to the fruit account</label>
+              <label class="check"><input type="checkbox" id="newBranchNoPdf"> Skip in PDF import</label>
+              <button class="btn btn-primary" id="addBranchBtn">Add branch</button>
+            </div>
+            <p class="hint" id="branchHint"></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h">
+            <div><h2>Branches <span class="badge grey" id="branchCount">0</span></h2>
+            <p>A branch flagged "Fruit only" has all its expenses — even veg — grouped onto the fruit account.</p></div>
+          </div>
+          <div class="card-b tight"><div class="tbl-scroll"><div id="branchesListWrap"><p class="empty">Loading...</p></div></div></div>
+        </div>
+      </section>
+
+      <!-- ============ SETTINGS ============ -->
+      <section class="view" id="view-settings">
+        <div class="card">
+          <div class="card-h"><div><h2>Journal settings</h2><p>The description is built from the text + branch name + reference number.</p></div></div>
+          <div class="card-b">
+            <div class="grid g3 g-end">
+              <div class="field"><label for="nextRefNumberInput">First reference number</label><input type="number" id="nextRefNumberInput" min="1" step="1"></div>
+              <div class="field"><label for="journalDescTemplateInput">Fruit description</label><input type="text" id="journalDescTemplateInput" placeholder="Fruit - {branch}"></div>
+              <div class="field"><label for="journalVegDescInput">Veg description</label><input type="text" id="journalVegDescInput" placeholder="Veg - {branch}"></div>
+            </div>
+            <div style="margin-top:14px"><button class="btn btn-primary" id="saveJournalSettingsBtn">Save journal settings</button></div>
+            <p class="hint" id="journalSettingsHint"></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h"><div><h2>Password</h2></div></div>
+          <div class="card-b">
+            <div class="grid g2">
+              <div class="field"><label for="newPasswordInput">New password</label><input type="text" id="newPasswordInput" placeholder="New password"></div>
+              <div class="field"><label for="confirmPasswordInput">Confirm it</label><input type="text" id="confirmPasswordInput" placeholder="Type it again"></div>
+            </div>
+            <div style="margin-top:14px"><button class="btn btn-primary" id="changePasswordBtn">Save password</button></div>
+            <p class="hint" id="changePasswordHint"></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h"><div><h2>Driver access</h2><p>The password for the delivery driver's page (driver.html). It is separate from the app password and only opens that page.</p></div></div>
+          <div class="card-b">
+            <div class="grid g2 g-end">
+              <div class="field"><label for="driverPasswordInput">Driver password</label><input type="text" id="driverPasswordInput" placeholder="Not set yet"></div>
+              <div><button class="btn btn-primary" id="saveDriverPasswordBtn">Save driver password</button></div>
+            </div>
+            <p class="hint" id="driverPasswordHint"></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-h"><div><h2>Backup</h2><p>One file containing items, branches, and journal settings.</p></div></div>
+          <div class="card-b">
+            <div class="toolbar">
+              <button class="btn btn-ghost" id="backupExportBtn">Download backup</button>
+              <input type="file" id="backupFile" accept="application/json" style="max-width:280px">
+              <button class="btn btn-danger" id="backupImportBtn">Restore from file</button>
+            </div>
+            <p class="hint" id="backupHint">Restoring replaces the current items and branches. Saved daily data is not affected.</p>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<div id="toastHost"></div>
+
+<script>
+/* ===================== CONFIG ===================== */
+const GSCRIPT_URL = "https://script.google.com/macros/s/AKfycbyMNYT0w8XeiPSXW9_of3gA7fyS6EqCw842-YA5MfVMRdppDbkz_w5Wr9xZCviXSaJw/exec";
+const SECRET_TOKEN = "B_pS9joBTY2q0lCXopjE5xMegt4fCEl9sTsyNqSGFI0"; // must match the same token in Code.gs
+const APP_PASSWORD_DEFAULT = "Moustafa";
+const DEFAULT_ACCOUNT = '110402100';
+const DEFAULT_COST_CENTER = '621';
+
+const DEFAULT_FRUIT_ITEMS = [
+  {name:"Strawberry",unit:"KG",price:52.38},{name:"watermelon",unit:"Pc",price:2.95},{name:"Orange",unit:"KG",price:4.75},
+  {name:"kiwi",unit:"KG",price:13},{name:"Green Apple",unit:"KG",price:9},{name:"Sweet Melon",unit:"pc",price:8},
+  {name:"Raspberry",unit:"PKT",price:15},{name:"Blackberry",unit:"PKT",price:14.05},{name:"Blueberry",unit:"PKT",price:7.86},
+  {name:"PINAPPLE",unit:"KG",price:10.5},{name:"Extra",unit:"KG",price:0},{name:"Banana",unit:"KG",price:8},
+  {name:"Passion",unit:"KG",price:18},{name:"Dates",unit:"KG",price:8.5},{name:"lemon",unit:"KG",price:7},
+  {name:"Green mango",unit:"KG",price:0},{name:"mango",unit:"KG",price:39},{name:"Avocado",unit:"KG",price:23},
+  {name:"Tomato",unit:"KG",price:4.75},{name:"Egg",unit:"CTN",price:160},{name:"SPRING ONION",unit:"KG",price:7},
+  {name:"Yellow Lemon",unit:"KG",price:7},{name:"Lettuce",unit:"KG",price:0},{name:"Ice Burg",unit:"KG",price:7},
+  {name:"Parsley",unit:"KG",price:27},{name:"Raddish",unit:"pkt",price:3.75},{name:"Baby Potato",unit:"KG",price:32},
+  {name:"White Potato",unit:"KG",price:3.95},{name:"bakla",unit:"KG",price:0},{name:"watercress",unit:"KG",price:5},
+  {name:"Fresh Zaatar",unit:"KG",price:5},{name:"Rocca",unit:"KG",price:5},{name:"Mint",unit:"KG",price:5},
+  {name:"Pomegranate",unit:"KG",price:21},{name:"kozbra",unit:"KG",price:19},{name:"Garlic pealed",unit:"KG",price:7.5},
+  {name:"limi",unit:"KG",price:7},{name:"garlic",unit:"KG",price:7}
+];
+const DEFAULT_BRANCH_NAMES = ["Avenue Mall","Barsha","Business Bay","Direh","Factory","Jumairah","Khawaneej","Q1","Satwa","Umm Suqeim","Warqa"];
+// Branches whose expenses all post to the fruit account (the factory is booked to fruit, not veg)
+const FRUIT_ONLY_DEFAULT = ["factory"];
+
+const VEG_WORDS = ["tomato","potato","onion","garlic","lettuce","ice burg","iceberg","burg","parsley","raddish","radish",
+  "watercress","zaatar","rocca","rocket","arugula","mint","kozbra","coriander","cucumber","carrot","pepper","capsicum",
+  "cabbage","celery","ginger","chili","chilli","corn","beet","spinach","molokhia","bakla","dill","basil","leek","pumpkin",
+  "marrow","eggplant","egg","salad","mushroom","broccoli","cauliflower","zucchini","okra","beans","peas","thyme","herb","khyar","batata"];
+const FRUIT_WORDS = ["berry","strawberry","watermelon","melon","orange","kiwi","apple","pineapple","pinapple","banana",
+  "passion","date","lemon","lime","limi","mango","avocado","pomegranate","grape","peach","pear","plum","cherry","fig",
+  "guava","papaya","coconut","apricot","mandarin","tangerine","clementine","dragon","lychee","mulberry","juice","fruit"];
+
+/* ===================== STATE ===================== */
+let currentAppPassword = APP_PASSWORD_DEFAULT;
+let fruitItems = [];
+let fruitBranches = [];
+let currentEntryData = {};   // { branch: { item: qty } }
+let currentEntryPrices = {}; // { item: price }
+let journalSettings = { nextRef: 47700, descTemplate: 'Fruit - {branch}', vegDescTemplate: 'Veg - {branch}' };
+let lastJournalRows = [];
+let lastSummaryRows = [];
+let lastSummaryBranchAgg = {};
+let summaryMode = 'totals';
+let lastInvoiceRows = [];
+let entryFilter = 'all';
+let itemFilter = 'all';
+let editingItem = null;
+let editingBranch = null;
+
+/* ===================== HELPERS ===================== */
+const $ = id => document.getElementById(id);
+const fmt = n => (isFinite(n) ? n : 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtQ = n => (isFinite(n) ? Math.round(n * 1000) / 1000 : 0).toLocaleString('en-US', { maximumFractionDigits: 3 });
+const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
+const esc = s => (s == null ? '' : String(s)).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const slugify = s => String(s).replace(/\s+/g, '_').replace(/[^\w\u0600-\u06FF]/g, '');
+const normalizeText = s => (s || '').toString().trim().toLowerCase().replace(/\s+/g, ' ');
+function todayStr(d) { d = d || new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+
+function toast(msg, kind) {
+  const host = $('toastHost');
+  const el = document.createElement('div');
+  el.className = 'toast' + (kind ? ' ' + kind : '');
+  el.textContent = msg;
+  host.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .3s'; setTimeout(() => el.remove(), 320); }, 2600);
+}
+function setHint(id, msg, kind) {
+  const el = $(id); if (!el) return;
+  el.textContent = msg || '';
+  el.className = 'hint' + (kind ? ' ' + kind : '');
+}
+function catLabel(c) { return c === 'veg' ? 'Veg' : 'Fruit'; }
+function classifyName(name) {
+  const n = normalizeText(name);
+  for (const w of VEG_WORDS) if (n.includes(w)) return 'veg';
+  for (const w of FRUIT_WORDS) if (n.includes(w)) return 'fruit';
+  return 'fruit';
+}
+function itemCategory(name) {
+  const it = fruitItems.find(x => x.name === name);
+  return it ? (it.category || 'fruit') : classifyName(name);
+}
+
+/* ===================== STORAGE (Google Apps Script) ===================== */
+async function gsRequest(params) {
+  const res = await fetch(GSCRIPT_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ ...params, token: SECRET_TOKEN }).toString()
+  });
+  if (!res.ok) throw new Error('Could not reach the server');
+  const data = await res.json();
+  if (!data.success && data.error && data.error !== 'not_found') throw new Error(data.error);
+  return data;
+}
+async function gsSet(key, valueStr) {
+  const result = await gsRequest({ action: 'set', key, value: valueStr });
+  return result.success ? { key, value: valueStr } : null;
+}
+async function gsGet(key) {
+  const result = await gsRequest({ action: 'get', key });
+  if (!result.success) return null;
+  return { key, value: result.value };
+}
+
+/* ===================== LOAD / MIGRATE ===================== */
+function normalizeItems(list) {
+  return (list || []).map(it => ({
+    name: it.name,
+    unit: it.unit || '-',
+    price: Number(it.price) || 0,
+    category: it.category === 'veg' || it.category === 'fruit' ? it.category : classifyName(it.name)
+  }));
+}
+function normalizeBranches(list) {
+  return (list || []).map(b => {
+    const fruitOnly = typeof b.fruitOnly === 'boolean'
+      ? b.fruitOnly
+      : FRUIT_ONLY_DEFAULT.includes(normalizeText(b.name));
+    return {
+      name: b.name,
+      account: b.account || DEFAULT_ACCOUNT,
+      vegAccount: b.vegAccount || b.account || DEFAULT_ACCOUNT,
+      costCenter: b.costCenter || DEFAULT_COST_CENTER,
+      noPdfImport: typeof b.noPdfImport === 'boolean' ? b.noPdfImport : FRUIT_ONLY_DEFAULT.includes(normalizeText(b.name)),
+      fruitOnly
+    };
+  });
+}
+async function loadAppPassword() {
+  try {
+    const res = await gsGet('fruit_settings:password');
+    if (res && res.value) { currentAppPassword = res.value; return; }
+    await gsSet('fruit_settings:password', currentAppPassword);
+  } catch (e) { /* offline: fall back to the default */ }
+}
+async function loadJournalSettings() {
+  try {
+    const res = await gsGet('fruit_settings:journal');
+    if (res && res.value) {
+      const s = JSON.parse(res.value);
+      journalSettings = {
+        nextRef: s.nextRef || 47700,
+        descTemplate: s.descTemplate || 'Fruit - {branch}',
+        vegDescTemplate: s.vegDescTemplate || 'Veg - {branch}'
+      };
+      return;
+    }
+    await gsSet('fruit_settings:journal', JSON.stringify(journalSettings));
+  } catch (e) {}
+}
+async function loadFruitItems() {
+  try {
+    const res = await gsGet('fruit_catalog:items');
+    if (res && res.value) {
+      const parsed = JSON.parse(res.value);
+      const needsMigration = parsed.some(it => !it.category);
+      fruitItems = normalizeItems(parsed);
+      if (needsMigration) { try { await saveFruitItems(); } catch (e) {} }
+      return;
+    }
+    fruitItems = normalizeItems(DEFAULT_FRUIT_ITEMS);
+    await gsSet('fruit_catalog:items', JSON.stringify(fruitItems));
+  } catch (e) {
+    if (!fruitItems.length) fruitItems = normalizeItems(DEFAULT_FRUIT_ITEMS);
+  }
+}
+async function saveFruitItems() {
+  try { return !!(await gsSet('fruit_catalog:items', JSON.stringify(fruitItems))); }
+  catch (e) { return false; }
+}
+async function loadFruitBranches() {
+  try {
+    const res = await gsGet('fruit_branches:list');
+    if (res && res.value) {
+      const parsed = JSON.parse(res.value);
+      const needsMigration = parsed.some(b => !b.vegAccount || typeof b.fruitOnly !== 'boolean' || typeof b.noPdfImport !== 'boolean');
+      fruitBranches = normalizeBranches(parsed);
+      if (needsMigration) { try { await saveFruitBranches(); } catch (e) {} }
+      return;
+    }
+    fruitBranches = normalizeBranches(DEFAULT_BRANCH_NAMES.map(name => ({ name })));
+    await gsSet('fruit_branches:list', JSON.stringify(fruitBranches));
+  } catch (e) {
+    if (!fruitBranches.length) fruitBranches = normalizeBranches(DEFAULT_BRANCH_NAMES.map(name => ({ name })));
+  }
+}
+async function saveFruitBranches() {
+  try { return !!(await gsSet('fruit_branches:list', JSON.stringify(fruitBranches))); }
+  catch (e) { return false; }
+}
+
+/* ===================== LOCK / NAV ===================== */
+async function unlockApp() {
+  const val = $('passwordInput').value;
+  const btn = $('unlockBtn');
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Checking';
+  await loadAppPassword();
+  btn.disabled = false; btn.textContent = 'Sign in';
+  if (val === currentAppPassword) {
+    setHint('passwordError', '');
+    $('lockScreen').style.display = 'none';
+    $('app').classList.add('on');
+    boot();
+    return;
+  }
+  setHint('passwordError', 'Wrong password. Try again.', 'bad');
+}
+
+const VIEW_META = {
+  entry:    { title: 'Daily Distribution', sub: "Split today's quantities across branches and reconcile against market invoices." },
+  summary:  { title: 'Item Summary', sub: 'Quantities and values per item over a period, split fruit and veg.' },
+  prices:   { title: 'Update Prices', sub: "Read a supplier invoice and update the catalog's prices." },
+  journal:  { title: 'Journal Entry', sub: 'Ready-made lines for the daybook, split across the fruit and veg accounts.' },
+  items:    { title: 'Items', sub: 'Item catalog, pricing, and category.' },
+  branches: { title: 'Branches', sub: 'Accounts and cost centers for each branch.' },
+  settings: { title: 'General Settings', sub: 'Journal, password, and backups.' }
+};
+function switchView(view) {
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'view-' + view));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+  const meta = VIEW_META[view] || VIEW_META.entry;
+  $('pageTitle').textContent = meta.title;
+  $('pageSub').textContent = meta.sub;
+  window.scrollTo(0, 0);
+  if (view === 'items') renderItemsList();
+  if (view === 'branches') renderBranchesList();
+  if (view === 'settings') {
+    $('nextRefNumberInput').value = journalSettings.nextRef;
+    $('journalDescTemplateInput').value = journalSettings.descTemplate;
+    $('journalVegDescInput').value = journalSettings.vegDescTemplate;
+  }
+  if (view === 'summary' && !$('summaryFrom').value) {
+    $('summaryFrom').value = todayStr(); $('summaryTo').value = todayStr();
+  }
+  if (view === 'journal' && !$('journalFrom').value) {
+    const d = new Date(); d.setDate(1);
+    $('journalFrom').value = todayStr(d); $('journalTo').value = todayStr();
+  }
+}
+
+async function boot() {
+  $('entryDate').value = todayStr();
+  $('entryGrid').innerHTML = '<p class="empty"><b>Loading data</b>One moment...</p>';
+  await loadFruitItems();
+  await loadFruitBranches();
+  await loadJournalSettings();
+  loadDriverPasswordField();
+  $('railFoot').textContent = `${fruitItems.length} items · ${fruitBranches.length} branches`;
+  await loadDailyEntry();
+}
+
+/* ===================== DAILY ENTRY ===================== */
+async function loadDailyEntry() {
+  const date = $('entryDate').value;
+  if (!date) return;
+  currentEntryData = {};
+  currentEntryPrices = {};
+  fruitItems.forEach(it => { currentEntryPrices[it.name] = it.price; });
+  $('entryTaxInput').value = 0;
+  $('entryInvoiceTotalInput').value = 0;
+  try {
+    const res = await gsGet(`fruit_entry:${date}`);
+    if (res && res.value) {
+      const saved = JSON.parse(res.value);
+      currentEntryData = saved.data || saved || {};
+      if (saved.prices) currentEntryPrices = { ...currentEntryPrices, ...saved.prices };
+      $('entryTaxInput').value = saved.tax || 0;
+      $('entryInvoiceTotalInput').value = saved.invoiceTotal || 0;
+    }
+  } catch (e) { /* no data saved for this day yet */ }
+  renderEntryGrid();
+}
+
+function visibleEntryItems() {
+  const q = normalizeText($('entrySearch').value);
+  const hideEmpty = $('entryHideEmpty').checked;
+  return fruitItems.filter(it => {
+    if (entryFilter !== 'all' && (it.category || 'fruit') !== entryFilter) return false;
+    if (q && !normalizeText(it.name).includes(q)) return false;
+    if (hideEmpty) {
+      const any = fruitBranches.some(b => currentEntryData[b.name] && currentEntryData[b.name][it.name] > 0);
+      if (!any) return false;
+    }
+    return true;
+  });
+}
+
+function renderEntryGrid() {
+  const wrap = $('entryGrid');
+  if (!fruitBranches.length || !fruitItems.length) {
+    wrap.innerHTML = '<p class="empty"><b>No items or branches</b>Add them from the Items and Branches tabs first.</p>';
+    return;
+  }
+  const items = visibleEntryItems();
+  if (!items.length) {
+    wrap.innerHTML = '<p class="empty"><b>No matching items</b>Change the search or filter.</p>';
+    return;
+  }
+
+  const cols = fruitBranches.length;
+  let html = '<table><thead><tr>';
+  html += '<th class="stick-start">Item</th><th class="n stick-2">Today\'s price</th>';
+  fruitBranches.forEach(b => { html += `<th class="n">${esc(b.name)}</th>`; });
+  html += '<th class="n">Quantity</th><th class="n">Value</th></tr></thead><tbody>';
+
+  let rowIndex = 0;
+  ['fruit', 'veg'].forEach(cat => {
+    const catItems = items.filter(it => (it.category || 'fruit') === cat);
+    if (!catItems.length) return;
+    html += `<tr class="band ${cat}"><td class="stick-start">${catLabel(cat)} · ${catItems.length} items</td>
+      <td class="stick-2"></td><td class="n" colspan="${cols}"></td><td class="n"></td><td class="n" id="catTotal_${cat}">0.00</td></tr>`;
+    catItems.forEach(it => {
+      const price = currentEntryPrices[it.name] !== undefined ? currentEntryPrices[it.name] : it.price;
+      const sl = slugify(it.name);
+      html += `<tr><td class="stick-start"><div class="it-name">${esc(it.name)}</div><div class="it-unit">${esc(it.unit)}</div></td>
+        <td class="n stick-2"><input type="number" class="price-in" min="0" step="0.01" value="${price}" data-price-item="${esc(it.name)}" title="Today's price"></td>`;
+      fruitBranches.forEach((b, ci) => {
+        const qty = (currentEntryData[b.name] && currentEntryData[b.name][it.name]) || '';
+        html += `<td class="n"><input type="number" class="cell-in${qty ? ' filled' : ''}" min="0" step="0.01" value="${qty}"
+          data-branch="${esc(b.name)}" data-item="${esc(it.name)}" data-r="${rowIndex}" data-c="${ci}" inputmode="decimal"></td>`;
+      });
+      html += `<td class="n" id="rq_${sl}">0</td><td class="n" id="rv_${sl}">0.00</td></tr>`;
+      rowIndex++;
+    });
+  });
+
+  html += '<tr class="total"><td class="stick-start">Branch total</td><td class="stick-2"></td>';
+  fruitBranches.forEach(b => { html += `<td class="n" id="bt_${slugify(b.name)}">0.00</td>`; });
+  html += '<td class="n"></td><td class="n" id="gt">0.00</td></tr>';
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
+  let z = '';
+  try { z = localStorage.getItem('entryZoom') || ''; } catch (e) {}
+  const scroll = wrap.closest('.tbl-scroll');
+  if (scroll) {
+    scroll.classList.remove('zoom-lg', 'zoom-xl');
+    if (z) scroll.classList.add(z);
+  }
+  const zc = $('entryZoom');
+  if (zc) zc.querySelectorAll('button').forEach(x => x.classList.toggle('on', (x.dataset.z || '') === z));
+  recalcEntry();
+}
+
+function recalcEntry() {
+  const branchTotals = {}; let grand = 0, fruitTotal = 0, vegTotal = 0, branchesWithData = 0;
+  const catTotals = { fruit: 0, veg: 0 };
+  const rowTotals = {};
+
+  fruitBranches.forEach(b => {
+    const bdata = currentEntryData[b.name] || {};
+    let bTotal = 0;
+    Object.keys(bdata).forEach(iname => {
+      const qty = Number(bdata[iname]) || 0;
+      if (!qty) return;
+      const price = currentEntryPrices[iname] !== undefined ? Number(currentEntryPrices[iname]) : 0;
+      const val = qty * price;
+      bTotal += val;
+      const cat = itemCategory(iname);
+      catTotals[cat] += val;
+      if (!rowTotals[iname]) rowTotals[iname] = { q: 0, v: 0 };
+      rowTotals[iname].q += qty; rowTotals[iname].v += val;
+    });
+    branchTotals[b.name] = bTotal;
+    if (bTotal > 0) branchesWithData++;
+    grand += bTotal;
+  });
+  fruitTotal = catTotals.fruit; vegTotal = catTotals.veg;
+
+  fruitBranches.forEach(b => {
+    const c = $('bt_' + slugify(b.name)); if (c) c.textContent = fmt(branchTotals[b.name]);
+  });
+  fruitItems.forEach(it => {
+    const sl = slugify(it.name);
+    const q = $('rq_' + sl), v = $('rv_' + sl);
+    if (q) q.textContent = fmtQ(rowTotals[it.name] ? rowTotals[it.name].q : 0);
+    if (v) v.textContent = fmt(rowTotals[it.name] ? rowTotals[it.name].v : 0);
+  });
+  ['fruit', 'veg'].forEach(cat => { const c = $('catTotal_' + cat); if (c) c.textContent = fmt(catTotals[cat]); });
+  const gt = $('gt'); if (gt) gt.textContent = fmt(grand);
+
+  $('sTotal').innerHTML = fmt(grand) + '<small>AED</small>';
+  $('sFruit').textContent = fmt(fruitTotal);
+  $('sVeg').textContent = fmt(vegTotal);
+  $('sBranches').textContent = branchesWithData + ' / ' + fruitBranches.length;
+  $('abTotal').textContent = fmt(grand);
+  $('abFruit').textContent = fmt(fruitTotal);
+  $('abVeg').textContent = fmt(vegTotal);
+
+  const tax = Number($('entryTaxInput').value) || 0;
+  const inv = Number($('entryInvoiceTotalInput').value) || 0;
+  const diff = inv - (grand + tax);
+  $('reconDiff').textContent = fmt(diff);
+  $('abDiff').textContent = fmt(diff);
+  const badge = $('reconBadge');
+  if (!inv) {
+    badge.className = 'badge grey'; badge.textContent = 'Awaiting figures';
+    $('reconDiff').style.color = 'var(--ink)'; $('abDiff').style.color = 'var(--ink)';
+  } else if (Math.abs(diff) < 0.5) {
+    badge.className = 'badge ok'; badge.textContent = 'Matched';
+    $('reconDiff').style.color = 'var(--ok)'; $('abDiff').style.color = 'var(--ok)';
+  } else if (Math.abs(diff) < 20) {
+    badge.className = 'badge warn'; badge.textContent = 'Small variance';
+    $('reconDiff').style.color = 'var(--warn)'; $('abDiff').style.color = 'var(--warn)';
+  } else {
+    badge.className = 'badge bad'; badge.textContent = 'Large variance';
+    $('reconDiff').style.color = 'var(--bad)'; $('abDiff').style.color = 'var(--bad)';
+  }
+}
+
+function onGridInput(e) {
+  const t = e.target;
+  if (t.dataset.priceItem !== undefined && t.classList.contains('price-in')) {
+    const p = parseFloat(t.value);
+    currentEntryPrices[t.dataset.priceItem] = isNaN(p) ? 0 : p;
+    recalcEntry(); return;
+  }
+  if (t.dataset.branch !== undefined && t.classList.contains('cell-in')) {
+    const branch = t.dataset.branch, item = t.dataset.item;
+    const qty = parseFloat(t.value);
+    if (!currentEntryData[branch]) currentEntryData[branch] = {};
+    if (!t.value || isNaN(qty) || qty <= 0) { delete currentEntryData[branch][item]; t.classList.remove('filled'); }
+    else { currentEntryData[branch][item] = qty; t.classList.add('filled'); }
+    recalcEntry();
+  }
+}
+function onGridKey(e) {
+  const t = e.target;
+  if (!t.classList || !t.classList.contains('cell-in')) return;
+  let dr = 0;
+  if (e.key === 'Enter' || e.key === 'ArrowDown') dr = 1;
+  else if (e.key === 'ArrowUp') dr = -1;
+  else return;
+  e.preventDefault();
+  const r = Number(t.dataset.r) + dr, c = t.dataset.c;
+  const next = document.querySelector(`.cell-in[data-r="${r}"][data-c="${c}"]`);
+  if (next) { next.focus(); next.select(); }
+}
+
+async function saveDailyEntry() {
+  const date = $('entryDate').value;
+  const btn = $('saveEntryBtn');
+  if (!date) { toast('Pick a date first', 'bad'); return; }
+  const tax = Number($('entryTaxInput').value) || 0;
+  const invoiceTotal = Number($('entryInvoiceTotalInput').value) || 0;
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Saving';
+  try {
+    const payload = { data: currentEntryData, prices: currentEntryPrices, tax, invoiceTotal };
+    const ok = await gsSet(`fruit_entry:${date}`, JSON.stringify(payload));
+    toast(ok ? `Saved ${date}` : 'Save failed, try again', ok ? 'ok' : 'bad');
+  } catch (e) {
+    toast(e.message || 'Save failed, try again', 'bad');
+  }
+  btn.disabled = false; btn.textContent = "Save today's data";
+}
+
+function exportEntryExcel() {
+  if (!libReady('Excel', typeof XLSX !== 'undefined' ? XLSX : undefined)) return;
+  const date = $('entryDate').value || todayStr();
+  const header = ['Item', 'Unit', 'Category', "Today's price", ...fruitBranches.map(b => b.name), 'Total quantity', 'Total value'];
+  const rows = [header];
+  let grand = 0;
+  ['fruit', 'veg'].forEach(cat => {
+    fruitItems.filter(it => (it.category || 'fruit') === cat).forEach(it => {
+      const price = currentEntryPrices[it.name] !== undefined ? Number(currentEntryPrices[it.name]) : it.price;
+      let q = 0;
+      const qs = fruitBranches.map(b => {
+        const v = (currentEntryData[b.name] && currentEntryData[b.name][it.name]) || 0;
+        q += v; return v || '';
+      });
+      if (!q) return;
+      const val = r2(q * price); grand += val;
+      rows.push([it.name, it.unit, catLabel(cat), price, ...qs, r2(q), val]);
+    });
+  });
+  if (rows.length === 1) { toast('No quantities recorded for this day', 'bad'); return; }
+  rows.push(['Total', '', '', '', ...fruitBranches.map(() => ''), '', r2(grand)]);
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{ wch: 20 }, { wch: 8 }, { wch: 9 }, { wch: 10 }, ...fruitBranches.map(() => ({ wch: 12 })), { wch: 12 }, { wch: 13 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Distribution');
+  XLSX.writeFile(wb, `Distribution_${date}.xlsx`);
+}
+
+/* ===================== ITEMS SUMMARY (RANGE) ===================== */
+function dateRangeList(from, to) {
+  const dates = []; let d = new Date(from + 'T00:00:00');
+  const end = new Date(to + 'T00:00:00'); let guard = 0;
+  while (d <= end && guard < 120) { dates.push(todayStr(d)); d.setDate(d.getDate() + 1); guard++; }
+  return dates;
+}
+
+async function loadSummary() {
+  const from = $('summaryFrom').value, to = $('summaryTo').value;
+  if (!from || !to) { setHint('summaryHint', 'Pick a date range first.', 'bad'); return; }
+  if (from > to) { setHint('summaryHint', 'The start date must be before the end date.', 'bad'); return; }
+  setHint('summaryHint', 'Aggregating...');
+  $('summaryCard').style.display = 'none'; $('summaryBranchCard').style.display = 'none'; $('summaryStats').style.display = 'none';
+
+  const agg = {}; const branchAgg = {}; let days = 0;
+  for (const date of dateRangeList(from, to)) {
+    let res = null;
+    try { res = await gsGet(`fruit_entry:${date}`); } catch (e) { continue; }
+    if (!res || !res.value) continue;
+    days++;
+    const saved = JSON.parse(res.value);
+    const data = saved.data || saved || {}, prices = saved.prices || {};
+    Object.keys(data).forEach(branch => {
+      Object.keys(data[branch]).forEach(iname => {
+        const qty = Number(data[branch][iname]) || 0; if (!qty) return;
+        let price = prices[iname];
+        if (price === undefined) { const it = fruitItems.find(x => x.name === iname); price = it ? it.price : 0; }
+        if (!agg[iname]) agg[iname] = { qty: 0, value: 0 };
+        agg[iname].qty += qty; agg[iname].value += qty * Number(price || 0);
+        if (!branchAgg[branch]) branchAgg[branch] = {};
+        branchAgg[branch][iname] = (branchAgg[branch][iname] || 0) + qty;
+      });
+    });
+  }
+
+  const names = Object.keys(agg);
+  if (!names.length) { setHint('summaryHint', 'No data recorded for this period.', 'bad'); return; }
+
+  lastSummaryRows = names.map(name => {
+    const it = fruitItems.find(x => x.name === name);
+    return {
+      name, unit: it ? it.unit : '-', category: itemCategory(name),
+      qty: agg[name].qty, value: agg[name].value,
+      avgPrice: agg[name].qty ? agg[name].value / agg[name].qty : 0
+    };
+  }).sort((a, b) => b.value - a.value);
+  lastSummaryBranchAgg = branchAgg;
+
+  let html = '<table><thead><tr><th class="stick-start">Item</th><th>Unit</th><th class="n">Quantity</th><th class="n">Avg. price</th><th class="n">Value</th><th class="n">%</th></tr></thead><tbody>';
+  const grand = lastSummaryRows.reduce((s, r) => s + r.value, 0);
+  let fruitSum = 0, vegSum = 0;
+  ['fruit', 'veg'].forEach(cat => {
+    const rows = lastSummaryRows.filter(r => r.category === cat);
+    if (!rows.length) return;
+    const catSum = rows.reduce((s, r) => s + r.value, 0);
+    if (cat === 'fruit') fruitSum = catSum; else vegSum = catSum;
+    html += `<tr class="band ${cat}"><td class="stick-start">${catLabel(cat)}</td><td></td><td class="n"></td><td class="n"></td><td class="n">${fmt(catSum)}</td><td class="n">${grand ? Math.round(catSum / grand * 100) : 0}%</td></tr>`;
+    rows.forEach(r => {
+      html += `<tr><td class="stick-start"><div class="it-name">${esc(r.name)}</div></td><td class="it-unit">${esc(r.unit)}</td>
+        <td class="n">${fmtQ(r.qty)}</td><td class="n">${fmt(r.avgPrice)}</td><td class="n">${fmt(r.value)}</td>
+        <td class="n">${grand ? (r.value / grand * 100).toFixed(1) : 0}%</td></tr>`;
+    });
+  });
+  html += `<tr class="total"><td class="stick-start">Total</td><td></td><td class="n"></td><td class="n"></td><td class="n">${fmt(grand)}</td><td class="n">100%</td></tr></tbody></table>`;
+  $('summaryWrap').innerHTML = html;
+  $('sumTotal').textContent = fmt(grand);
+  $('sumFruit').textContent = fmt(fruitSum);
+  $('sumVeg').textContent = fmt(vegSum);
+  $('sumDays').textContent = days;
+  const rangeTxt = from === to ? `${from}` : `${from} to ${to} · ${days} days with data`;
+  $('summaryRange').textContent = rangeTxt;
+  $('summaryBranchRange').textContent = rangeTxt;
+  renderSummaryByBranch();
+  $('summaryStats').style.display = '';
+  applySummaryMode();
+  setHint('summaryHint', '');
+}
+
+function renderSummaryByBranch() {
+  const branchAgg = lastSummaryBranchAgg || {};
+  const branches = fruitBranches.filter(b => branchAgg[b.name]);
+  if (!branches.length || !lastSummaryRows.length) { $('summaryBranchWrap').innerHTML = '<p class="empty">No data recorded for this period.</p>'; return; }
+
+  let html = '<table><thead><tr><th class="stick-start">Item</th>';
+  branches.forEach(b => { html += `<th class="n">${esc(b.name)}</th>`; });
+  html += '<th class="n">Total qty</th></tr></thead><tbody>';
+
+  ['fruit', 'veg'].forEach(cat => {
+    const rows = lastSummaryRows.filter(r => r.category === cat);
+    if (!rows.length) return;
+    html += `<tr class="band ${cat}"><td class="stick-start">${catLabel(cat)}</td><td class="n" colspan="${branches.length + 1}"></td></tr>`;
+    rows.forEach(r => {
+      html += `<tr><td class="stick-start"><div class="it-name">${esc(r.name)}</div><div class="it-unit">${esc(r.unit)}</div></td>`;
+      branches.forEach(b => {
+        const q = (branchAgg[b.name] || {})[r.name] || 0;
+        html += `<td class="n">${q ? fmtQ(q) : ''}</td>`;
+      });
+      html += `<td class="n" style="font-weight:700">${fmtQ(r.qty)}</td></tr>`;
+    });
+  });
+
+  html += '<tr class="total"><td class="stick-start">Branch total</td>';
+  branches.forEach(b => {
+    let t = 0;
+    Object.keys(branchAgg[b.name] || {}).forEach(n => { t += Number(branchAgg[b.name][n]) || 0; });
+    html += `<td class="n">${fmtQ(t)}</td>`;
+  });
+  html += '<td class="n"></td></tr></tbody></table>';
+  $('summaryBranchWrap').innerHTML = html;
+}
+
+function applySummaryMode() {
+  const branchMode = summaryMode === 'branch';
+  $('summaryCard').style.display = branchMode ? 'none' : '';
+  $('summaryBranchCard').style.display = branchMode ? '' : 'none';
+}
+
+function exportSummaryExcel() {
+  if (!lastSummaryRows.length) return;
+  if (!libReady('Excel', typeof XLSX !== 'undefined' ? XLSX : undefined)) return;
+  const from = $('summaryFrom').value, to = $('summaryTo').value;
+  const rows = [['Item', 'Unit', 'Category', 'Quantity', 'Avg. price', 'Value']];
+  let grand = 0;
+  ['fruit', 'veg'].forEach(cat => {
+    lastSummaryRows.filter(r => r.category === cat).forEach(r => {
+      grand += r.value;
+      rows.push([r.name, r.unit, catLabel(cat), r2(r.qty), r2(r.avgPrice), r2(r.value)]);
+    });
+  });
+  rows.push(['Total', '', '', '', '', r2(grand)]);
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{ wch: 22 }, { wch: 8 }, { wch: 9 }, { wch: 11 }, { wch: 13 }, { wch: 13 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Item Summary');
+  XLSX.writeFile(wb, `Item_Summary_${from}_${to}.xlsx`);
+}
+
+function exportSummaryByBranchExcel() {
+  const branchAgg = lastSummaryBranchAgg || {};
+  const branches = fruitBranches.filter(b => branchAgg[b.name]);
+  if (!lastSummaryRows.length || !branches.length) return;
+  if (!libReady('Excel', typeof XLSX !== 'undefined' ? XLSX : undefined)) return;
+  const from = $('summaryFrom').value, to = $('summaryTo').value;
+  const rows = [['Item', 'Unit', 'Category', ...branches.map(b => b.name), 'Total qty']];
+  ['fruit', 'veg'].forEach(cat => {
+    lastSummaryRows.filter(r => r.category === cat).forEach(r => {
+      const cells = branches.map(b => (branchAgg[b.name] || {})[r.name] ? r2((branchAgg[b.name] || {})[r.name]) : '');
+      rows.push([r.name, r.unit, catLabel(cat), ...cells, r2(r.qty)]);
+    });
+  });
+  rows.push(['Branch total', '', '', ...branches.map(b => {
+    let t = 0; Object.keys(branchAgg[b.name] || {}).forEach(n => { t += Number(branchAgg[b.name][n]) || 0; });
+    return r2(t);
+  }), '']);
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{ wch: 22 }, { wch: 8 }, { wch: 9 }, ...branches.map(() => ({ wch: 12 })), { wch: 11 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'By Branch');
+  XLSX.writeFile(wb, `Item_By_Branch_${from}_${to}.xlsx`);
+}
+
+/* ===================== JOURNAL ===================== */
+async function generateJournal() {
+  const from = $('journalFrom').value, to = $('journalTo').value;
+  if (!from || !to) { setHint('journalHint', 'Pick a date range first.', 'bad'); return; }
+  if (from > to) { setHint('journalHint', 'The start date must be before the end date.', 'bad'); return; }
+  setHint('journalHint', 'Aggregating data...');
+  $('journalResultCard').style.display = 'none'; $('journalStats').style.display = 'none';
+
+  const totals = {}; // branch -> {fruit, veg}
+  try {
+    for (const date of dateRangeList(from, to)) {
+      let res = null;
+      try { res = await gsGet(`fruit_entry:${date}`); } catch (e) { continue; }
+      if (!res || !res.value) continue;
+      const saved = JSON.parse(res.value);
+      const data = saved.data || saved || {}, prices = saved.prices || {};
+      Object.keys(data).forEach(branch => {
+        if (!totals[branch]) totals[branch] = { fruit: 0, veg: 0 };
+        Object.keys(data[branch]).forEach(iname => {
+          const qty = Number(data[branch][iname]) || 0; if (!qty) return;
+          let price = prices[iname];
+          if (price === undefined) { const it = fruitItems.find(x => x.name === iname); price = it ? it.price : 0; }
+          totals[branch][itemCategory(iname)] += qty * Number(price || 0);
+        });
+      });
+    }
+  } catch (e) { setHint('journalHint', e.message || 'An error occurred while loading.', 'bad'); return; }
+
+  const rows = [];
+  const branchRank = n => { const i = fruitBranches.findIndex(b => b.name === n); return i === -1 ? 9999 : i; };
+  Object.keys(totals).sort((a, b) => (branchRank(a) - branchRank(b)) || a.localeCompare(b, 'en')).forEach(branchName => {
+    const def = fruitBranches.find(b => b.name === branchName) ||
+      { account: DEFAULT_ACCOUNT, vegAccount: DEFAULT_ACCOUNT, costCenter: DEFAULT_COST_CENTER, fruitOnly: false };
+    let f = r2(totals[branchName].fruit), v = r2(totals[branchName].veg);
+    if (def.fruitOnly) { f = r2(f + v); v = 0; }
+    if (f > 0) {
+      const desc = journalSettings.descTemplate.replace('{branch}', branchName);
+      rows.push({ branch: branchName, cat: 'fruit', account: def.account, costCenter: def.costCenter, amount: f, baseDesc: desc });
+    }
+    if (v > 0) {
+      const desc = journalSettings.vegDescTemplate.replace('{branch}', branchName);
+      rows.push({ branch: branchName, cat: 'veg', account: def.vegAccount, costCenter: def.costCenter, amount: v, baseDesc: desc });
+    }
+  });
+
+  let ref = Number(journalSettings.nextRef) || 1;
+  rows.forEach(r => { r.ref = String(ref); r.notes = `${r.baseDesc} - ${ref}`; ref++; });
+  lastJournalRows = rows;
+  if (!rows.length) { setHint('journalHint', 'No data recorded for this period.', 'bad'); return; }
+  setHint('journalHint', '');
+  renderJournalTable();
+}
+
+function renderJournalTable() {
+  let html = '<table><thead><tr><th class="stick-start">Branch</th><th>Category</th><th>Account no</th><th class="n">Amount</th><th class="n">Cost Center</th><th>Description</th><th class="n">Reference</th></tr></thead><tbody>';
+  let total = 0, f = 0, v = 0;
+  lastJournalRows.forEach((r, i) => {
+    total += r.amount; if (r.cat === 'fruit') f += r.amount; else v += r.amount;
+    html += `<tr><td class="stick-start it-name">${esc(r.branch)}</td>
+      <td><span class="badge ${r.cat}">${catLabel(r.cat)}</span></td>
+      <td class="mono">${esc(r.account)}</td>
+      <td class="n" style="font-weight:700">${fmt(r.amount)}</td>
+      <td class="n">${esc(r.costCenter)}</td>
+      <td id="jn_${i}">${esc(r.notes)}</td>
+      <td class="n"><input type="text" class="price-in" style="width:92px" value="${esc(r.ref)}" data-ref="${i}"></td></tr>`;
+  });
+  html += `<tr class="total"><td class="stick-start">Total</td><td></td><td></td><td class="n">${fmt(total)}</td><td colspan="3"></td></tr></tbody></table>`;
+  $('journalTableWrap').innerHTML = html;
+  $('jTotal').textContent = fmt(total);
+  $('jFruit').textContent = fmt(f);
+  $('jVeg').textContent = fmt(v);
+  $('jRows').textContent = lastJournalRows.length;
+  $('journalResultCard').style.display = ''; $('journalStats').style.display = '';
+}
+
+function exportJournalExcel() {
+  if (!lastJournalRows.length) return;
+  if (!libReady('Excel', typeof XLSX !== 'undefined' ? XLSX : undefined)) return;
+  const from = $('journalFrom').value, to = $('journalTo').value;
+  const rows = [['Account no', 'Amount', 'Cost Center', 'Description', 'Reference']];
+  let total = 0;
+  lastJournalRows.forEach(r => { total += r.amount; rows.push([r.account, r.amount, r.costCenter, r.notes, r.ref]); });
+  rows.push(['Total', r2(total), '', '', '']);
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{ wch: 14 }, { wch: 12 }, { wch: 12 }, { wch: 45 }, { wch: 10 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Journal');
+  XLSX.writeFile(wb, `Journal_${from}_${to}.xlsx`);
+
+  const nums = lastJournalRows.map(r => parseInt(r.ref, 10)).filter(n => !isNaN(n));
+  if (nums.length) {
+    journalSettings.nextRef = Math.max(...nums) + 1;
+    gsSet('fruit_settings:journal', JSON.stringify(journalSettings)).catch(() => {});
+  }
+  toast('Exported — the next reference number was updated', 'ok');
+}
+
+/* ===================== ITEMS CRUD ===================== */
+function renderItemsList() {
+  const wrap = $('itemsListWrap');
+  const q = normalizeText($('itemSearchInput').value);
+  const list = fruitItems.filter(it => {
+    if (itemFilter !== 'all' && (it.category || 'fruit') !== itemFilter) return false;
+    if (q && !normalizeText(it.name).includes(q)) return false;
+    return true;
+  });
+  $('itemCount').textContent = `${list.length} / ${fruitItems.length}`;
+  if (!list.length) { wrap.innerHTML = '<p class="empty"><b>No matching items</b>Try a different search.</p>'; return; }
+
+  let html = '<table><thead><tr><th class="stick-start">Item</th><th>Unit</th><th class="n">Price</th><th>Category</th><th></th></tr></thead><tbody>';
+  list.forEach(it => {
+    if (editingItem === it.name) {
+      html += `<tr>
+        <td class="stick-start"><input type="text" id="ei_name" value="${esc(it.name)}"></td>
+        <td><input type="text" id="ei_unit" value="${esc(it.unit)}" style="width:90px"></td>
+        <td class="n"><input type="number" id="ei_price" value="${it.price}" min="0" step="0.01" style="width:100px"></td>
+        <td><select id="ei_cat"><option value="fruit"${(it.category!=='veg')?' selected':''}>Fruit</option><option value="veg"${(it.category==='veg')?' selected':''}>Veg</option></select></td>
+        <td><button class="btn-quiet" data-act="save-item" data-name="${esc(it.name)}">Save</button>
+            <button class="btn-quiet grey" data-act="cancel-item">Cancel</button></td></tr>`;
+    } else {
+      html += `<tr>
+        <td class="stick-start it-name">${esc(it.name)}</td>
+        <td class="it-unit">${esc(it.unit)}</td>
+        <td class="n">${fmt(it.price)}</td>
+        <td><span class="badge ${it.category === 'veg' ? 'veg' : 'fruit'}">${catLabel(it.category)}</span></td>
+        <td><button class="btn-quiet" data-act="edit-item" data-name="${esc(it.name)}">Edit</button>
+            <button class="icon-btn danger" data-act="del-item" data-name="${esc(it.name)}" aria-label="Delete">×</button></td></tr>`;
+    }
+  });
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
+}
+
+async function addItem() {
+  const name = $('newItemName').value.trim();
+  const unit = $('newItemUnit').value.trim() || '-';
+  const price = parseFloat($('newItemPrice').value) || 0;
+  const category = $('newItemCat').value;
+  if (!name) { setHint('itemHint', 'Type an item name first.', 'bad'); return; }
+  if (fruitItems.find(i => i.name === name)) { setHint('itemHint', 'This item already exists.', 'bad'); return; }
+  fruitItems.push({ name, unit, price, category });
+  const ok = await saveFruitItems();
+  if (ok) {
+    setHint('itemHint', `Added «${name}» to ${catLabel(category)}.`, 'ok');
+    $('newItemName').value = ''; $('newItemUnit').value = ''; $('newItemPrice').value = '';
+    renderItemsList(); renderEntryGrid();
+    $('railFoot').textContent = `${fruitItems.length} items · ${fruitBranches.length} branches`;
+  } else { fruitItems.pop(); setHint('itemHint', 'Save failed, try again.', 'bad'); }
+}
+
+async function saveEditItem(oldName) {
+  const name = $('ei_name').value.trim();
+  const unit = $('ei_unit').value.trim() || '-';
+  const price = parseFloat($('ei_price').value) || 0;
+  const category = $('ei_cat').value;
+  if (!name) return;
+  const idx = fruitItems.findIndex(i => i.name === oldName); if (idx === -1) return;
+  const backup = { ...fruitItems[idx] };
+  fruitItems[idx] = { name, unit, price, category };
+  const ok = await saveFruitItems();
+  if (ok) { editingItem = null; renderItemsList(); toast('Item updated', 'ok'); }
+  else { fruitItems[idx] = backup; toast('Save failed', 'bad'); }
+}
+
+async function deleteItem(name) {
+  const idx = fruitItems.findIndex(i => i.name === name); if (idx === -1) return;
+  if (!confirm(`Delete «${name}» from the catalog?`)) return;
+  const removed = fruitItems.splice(idx, 1)[0];
+  const ok = await saveFruitItems();
+  if (ok) { renderItemsList(); toast('Item deleted', 'ok'); }
+  else { fruitItems.splice(idx, 0, removed); toast('Delete failed', 'bad'); }
+}
+
+/* ===================== BRANCHES CRUD ===================== */
+function renderBranchesList() {
+  const wrap = $('branchesListWrap');
+  $('branchCount').textContent = fruitBranches.length;
+  if (!fruitBranches.length) { wrap.innerHTML = '<p class="empty"><b>No branches</b>Add one above.</p>'; return; }
+  let html = '<table><thead><tr><th class="stick-start">Branch</th><th>Fruit account</th><th>Veg account</th><th class="n">Cost Center</th><th>Loading</th><th>PDF import</th><th></th></tr></thead><tbody>';
+  fruitBranches.forEach((b, bi) => {
+    if (editingBranch === b.name) {
+      html += `<tr>
+        <td class="stick-start"><input type="text" id="eb_name" value="${esc(b.name)}"></td>
+        <td><input type="text" id="eb_acc" value="${esc(b.account)}" style="width:120px"></td>
+        <td><input type="text" id="eb_vacc" value="${esc(b.vegAccount)}" style="width:120px"></td>
+        <td class="n"><input type="text" id="eb_cc" value="${esc(b.costCenter)}" style="width:80px"></td>
+        <td><label class="check"><input type="checkbox" id="eb_fo"${b.fruitOnly ? ' checked' : ''}> Fruit only</label></td>
+        <td><label class="check"><input type="checkbox" id="eb_npi"${b.noPdfImport ? ' checked' : ''}> Skip in PDF import</label></td>
+        <td><button class="btn-quiet" data-act="save-branch" data-name="${esc(b.name)}">Save</button>
+            <button class="btn-quiet grey" data-act="cancel-branch">Cancel</button></td></tr>`;
+    } else {
+      html += `<tr>
+        <td class="stick-start it-name">${esc(b.name)}</td>
+        <td class="mono">${esc(b.account)}</td>
+        <td class="mono">${b.fruitOnly ? '<span style="color:var(--muted)">—</span>' : esc(b.vegAccount)}</td>
+        <td class="n">${esc(b.costCenter)}</td>
+        <td>${b.fruitOnly ? '<span class="badge fruit">Fruit only</span>' : '<span class="badge grey">Fruit + Veg</span>'}</td>
+        <td>${b.noPdfImport ? '<span class="badge bad">Skipped</span>' : '<span class="badge ok">Imported</span>'}</td>
+        <td style="white-space:nowrap">
+            <button class="icon-btn" data-act="up-branch" data-name="${esc(b.name)}" aria-label="Move up"${bi === 0 ? ' disabled style="opacity:.35;cursor:default"' : ''}>↑</button>
+            <button class="icon-btn" data-act="down-branch" data-name="${esc(b.name)}" aria-label="Move down"${bi === fruitBranches.length - 1 ? ' disabled style="opacity:.35;cursor:default"' : ''}>↓</button>
+            <button class="btn-quiet" data-act="edit-branch" data-name="${esc(b.name)}">Edit</button>
+            <button class="icon-btn danger" data-act="del-branch" data-name="${esc(b.name)}" aria-label="Delete">×</button></td></tr>`;
+    }
+  });
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
+}
+
+async function addBranch() {
+  const name = $('newBranchName').value.trim();
+  const account = $('newBranchAccount').value.trim() || DEFAULT_ACCOUNT;
+  const vegAccount = $('newBranchVegAccount').value.trim() || account;
+  const costCenter = $('newBranchCostCenter').value.trim() || DEFAULT_COST_CENTER;
+  const fruitOnly = $('newBranchFruitOnly').checked;
+  const noPdfImport = $('newBranchNoPdf').checked;
+  if (!name) { setHint('branchHint', 'Type a branch name first.', 'bad'); return; }
+  if (fruitBranches.find(b => b.name === name)) { setHint('branchHint', 'This branch already exists.', 'bad'); return; }
+  fruitBranches.push({ name, account, vegAccount, costCenter, noPdfImport, fruitOnly });
+  const ok = await saveFruitBranches();
+  if (ok) {
+    setHint('branchHint', `Added branch «${name}».`, 'ok');
+    $('newBranchNoPdf').checked = false;
+    ['newBranchName','newBranchAccount','newBranchVegAccount','newBranchCostCenter'].forEach(id => $(id).value = '');
+    $('newBranchFruitOnly').checked = false;
+    renderBranchesList(); renderEntryGrid();
+    $('railFoot').textContent = `${fruitItems.length} items · ${fruitBranches.length} branches`;
+  } else { fruitBranches.pop(); setHint('branchHint', 'Save failed, try again.', 'bad'); }
+}
+
+async function saveEditBranch(oldName) {
+  const name = $('eb_name').value.trim();
+  const account = $('eb_acc').value.trim() || DEFAULT_ACCOUNT;
+  const vegAccount = $('eb_vacc').value.trim() || account;
+  const costCenter = $('eb_cc').value.trim() || DEFAULT_COST_CENTER;
+  const fruitOnly = $('eb_fo').checked;
+  const noPdfImport = $('eb_npi').checked;
+  if (!name) return;
+  const idx = fruitBranches.findIndex(b => b.name === oldName); if (idx === -1) return;
+  const backup = { ...fruitBranches[idx] };
+  fruitBranches[idx] = { name, account, vegAccount, costCenter, noPdfImport, fruitOnly };
+  const ok = await saveFruitBranches();
+  if (ok) { editingBranch = null; renderBranchesList(); toast('Branch updated', 'ok'); }
+  else { fruitBranches[idx] = backup; toast('Save failed', 'bad'); }
+}
+
+// Moves apply instantly on screen; the (slow) network save is batched so that several
+// quick moves cost ONE save, sent shortly after the last click.
+let branchOrderSaveTimer = null, branchOrderBackup = null;
+function moveBranch(name, dir) {
+  const idx = fruitBranches.findIndex(b => b.name === name);
+  const to = idx + dir;
+  if (idx === -1 || to < 0 || to >= fruitBranches.length) return;
+  if (!branchOrderBackup) branchOrderBackup = fruitBranches.slice();
+  [fruitBranches[idx], fruitBranches[to]] = [fruitBranches[to], fruitBranches[idx]];
+  renderBranchesList();
+  setHint('branchHint', 'Order changed — saving...');
+  clearTimeout(branchOrderSaveTimer);
+  branchOrderSaveTimer = setTimeout(flushBranchOrder, 900);
+}
+async function flushBranchOrder() {
+  const backup = branchOrderBackup;
+  branchOrderBackup = null;
+  const ok = await saveFruitBranches();
+  if (ok) { setHint('branchHint', 'Order saved.', 'ok'); renderEntryGrid(); }
+  else {
+    if (backup && !branchOrderBackup) { fruitBranches = backup; renderBranchesList(); }
+    setHint('branchHint', 'Save failed — order restored.', 'bad');
+  }
+}
+
+async function deleteBranch(name) {
+  const idx = fruitBranches.findIndex(b => b.name === name); if (idx === -1) return;
+  if (!confirm(`Delete branch «${name}»?`)) return;
+  const removed = fruitBranches.splice(idx, 1)[0];
+  const ok = await saveFruitBranches();
+  if (ok) { renderBranchesList(); toast('Branch deleted', 'ok'); }
+  else { fruitBranches.splice(idx, 0, removed); toast('Delete failed', 'bad'); }
+}
+
+/* ===================== SETTINGS ===================== */
+async function saveJournalSettings() {
+  const nextRef = parseInt($('nextRefNumberInput').value, 10) || journalSettings.nextRef;
+  const descTemplate = $('journalDescTemplateInput').value.trim() || journalSettings.descTemplate;
+  const vegDescTemplate = $('journalVegDescInput').value.trim() || journalSettings.vegDescTemplate;
+  const backup = { ...journalSettings };
+  journalSettings = { nextRef, descTemplate, vegDescTemplate };
+  const ok = await gsSet('fruit_settings:journal', JSON.stringify(journalSettings)).catch(() => null);
+  if (ok) setHint('journalSettingsHint', 'Journal settings saved.', 'ok');
+  else { journalSettings = backup; setHint('journalSettingsHint', 'Save failed, try again.', 'bad'); }
+}
+
+async function changeAppPassword() {
+  const p1 = $('newPasswordInput').value.trim(), p2 = $('confirmPasswordInput').value.trim();
+  if (!p1) { setHint('changePasswordHint', 'Type the new password.', 'bad'); return; }
+  if (p1 !== p2) { setHint('changePasswordHint', "The two don't match.", 'bad'); return; }
+  const old = currentAppPassword; currentAppPassword = p1;
+  const ok = await gsSet('fruit_settings:password', p1).catch(() => null);
+  if (ok) {
+    setHint('changePasswordHint', 'Password changed.', 'ok');
+    $('newPasswordInput').value = ''; $('confirmPasswordInput').value = '';
+  } else { currentAppPassword = old; setHint('changePasswordHint', 'Save failed, try again.', 'bad'); }
+}
+
+async function loadDriverPasswordField() {
+  try {
+    const res = await gsGet('fruit_settings:driverPassword');
+    if (res && res.value) { $('driverPasswordInput').value = res.value; setHint('driverPasswordHint', 'A driver password is set.', 'ok'); }
+    else setHint('driverPasswordHint', 'No driver password yet — the driver page stays locked until you set one.');
+  } catch (e) {}
+}
+async function saveDriverPassword() {
+  const p = $('driverPasswordInput').value.trim();
+  if (!p) { setHint('driverPasswordHint', 'Type a password for the driver.', 'bad'); return; }
+  if (p === currentAppPassword) { setHint('driverPasswordHint', 'Use a different password from the app password.', 'bad'); return; }
+  const ok = await gsSet('fruit_settings:driverPassword', p).catch(() => null);
+  setHint('driverPasswordHint', ok ? 'Driver password saved.' : 'Save failed, try again.', ok ? 'ok' : 'bad');
+}
+
+// Pull the driver's saved invoices for the selected day into the grid (not saved until you press Save).
+async function importDriverDeliveries() {
+  const date = $('entryDate').value;
+  if (!date) { setHint('driverImportHint', 'Pick a date first.', 'bad'); return; }
+  const btn = $('driverImportBtn');
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Loading';
+  setHint('driverImportHint', '');
+  try {
+    const res = await gsGet(`driver_day:${date}`);
+    const day = res && res.value ? JSON.parse(res.value) : null;
+    const names = day && day.branches ? Object.keys(day.branches) : [];
+    if (!names.length) { setHint('driverImportHint', `The driver hasn't saved any invoices for ${date}.`, 'bad'); }
+    else {
+      const known = names.filter(n => fruitBranches.some(b => b.name === n));
+      const unknownBranches = names.filter(n => !known.includes(n));
+      const overwrite = known.filter(n => currentEntryData[n] && Object.keys(currentEntryData[n]).length);
+      if (overwrite.length && !confirm(`These branches already have quantities in the grid and will be replaced by the driver's invoices:\n\n${overwrite.join(', ')}\n\nContinue?`)) {
+        btn.disabled = false; btn.textContent = 'Import driver deliveries'; return;
+      }
+      const sums = {}; // item -> { q, v, min, max } across branches, for one day price per item
+      let lines = 0, unknownItems = new Set();
+      known.forEach(n => {
+        const inv = day.branches[n];
+        const data = {};
+        (inv.lines || []).forEach(l => {
+          if (!fruitItems.some(it => it.name === l.item)) { unknownItems.add(l.item); return; }
+          const q = Number(l.qty) || 0, p = Number(l.price) || 0;
+          if (q <= 0) return;
+          data[l.item] = (data[l.item] || 0) + q; lines++;
+          const s = sums[l.item] || (sums[l.item] = { q: 0, v: 0, min: p, max: p });
+          s.q += q; s.v += q * p; s.min = Math.min(s.min, p); s.max = Math.max(s.max, p);
+        });
+        currentEntryData[n] = data;
+      });
+      const priceDiffs = [];
+      Object.keys(sums).forEach(item => {
+        const s = sums[item];
+        currentEntryPrices[item] = r2(s.v / s.q);
+        if (s.max - s.min > 0.005) priceDiffs.push(`${item} (${fmt(s.min)}–${fmt(s.max)})`);
+      });
+      renderEntryGrid();
+      let msg = `Imported ${known.length} branch${known.length === 1 ? '' : 'es'}, ${lines} lines. Check the grid, then press Save.`;
+      if (priceDiffs.length) msg += ` Different prices across branches, weighted average used: ${priceDiffs.join('; ')}.`;
+      if (unknownBranches.length) msg += ` Skipped branches not in your list: ${unknownBranches.join(', ')}.`;
+      if (unknownItems.size) msg += ` Skipped items not in your catalog: ${[...unknownItems].join(', ')}.`;
+      setHint('driverImportHint', msg, priceDiffs.length || unknownBranches.length || unknownItems.size ? 'bad' : 'ok');
+    }
+  } catch (e) { setHint('driverImportHint', e.message || 'Could not load the driver invoices.', 'bad'); }
+  btn.disabled = false; btn.textContent = 'Import driver deliveries';
+}
+
+function exportBackup() {
+  const blob = new Blob([JSON.stringify({ items: fruitItems, branches: fruitBranches, journal: journalSettings, savedAt: new Date().toISOString() }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `AseerTime_Fruits_Backup_${todayStr()}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+async function importBackup() {
+  const file = $('backupFile').files[0];
+  if (!file) { setHint('backupHint', 'Pick a backup file first.', 'bad'); return; }
+  if (!confirm('Restoring will replace the current items and branches. Continue?')) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (data.items) fruitItems = normalizeItems(data.items);
+    if (data.branches) fruitBranches = normalizeBranches(data.branches);
+    if (data.journal) journalSettings = { ...journalSettings, ...data.journal };
+    await saveFruitItems(); await saveFruitBranches();
+    await gsSet('fruit_settings:journal', JSON.stringify(journalSettings));
+    renderItemsList(); renderBranchesList(); renderEntryGrid();
+    setHint('backupHint', 'Restored successfully.', 'ok');
+  } catch (e) { setHint('backupHint', "Couldn't read the file. Make sure it's the same backup file.", 'bad'); }
+}
+
+/* ===================== PDF IMPORT (market order sheet) ===================== */
+if (typeof pdfjsLib !== 'undefined') {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+function libReady(name, obj) {
+  if (typeof obj === 'undefined') { toast(`${name} library isn't loaded — open the page while online`, 'bad'); return false; }
+  return true;
+}
+
+const NUM_RE = /^\d+(\.\d+)?$/;
+const stemWord = w => (w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : w);
+const labelTokens = s => normalizeText(s).replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean).map(stemWord);
+
+// Compares a column header in the file to catalog names (Passion fruit ← Passion, Fresh Date ← Dates ...)
+function editDistance(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 99;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+function matchColumnLabel(label) {
+  const clean = label.replace(/\([^)]*\)/g, ' ');
+  const lt = labelTokens(clean);
+  if (!lt.length) return null;
+  const ls = lt.join(' ');
+  const lc = ls.replace(/\s/g, ''); // no spaces: handles broken-up headers like "Stra w b erry"
+  if (!lc) return null;
+  let best = null, bestScore = 0;
+  fruitItems.forEach(it => {
+    const nt = labelTokens(it.name);
+    if (!nt.length) return;
+    const ns = nt.join(' ');
+    const nc = ns.replace(/\s/g, '');
+    let score = 0;
+    if (nc === lc) score += 10;
+    else if (nc.length >= 6 && lc.length >= 6 && editDistance(nc, lc) <= 2) score += 6;
+    else if (nc.length >= 3 && lc.length >= 3 && Math.abs(nc.length - lc.length) <= 1 && editDistance(nc, lc) <= 1) score += 6;
+    else if (lc.includes(nc) || nc.includes(lc)) {
+      score += 5;
+      score -= Math.abs(lc.length - nc.length) * 0.4; // prefer the closer length match
+    }
+    const matched = nt.filter(w => lt.includes(w));
+    score += matched.length * 2;
+    if (matched.length === nt.length) score += 3;
+    score -= 0.5 * (nt.length - matched.length);
+    if (score > bestScore) { bestScore = score; best = it.name; }
+  });
+  return bestScore >= 4 ? best : null;
+}
+
+function matchBranchAt(items, start, allowSerial) {
+  // Some files have a serial-number column before the branch name (1, 2, 3...) — skip it at the start of the row only
+  const offsets = (allowSerial && items[start] && /^\d{1,3}$/.test(items[start].str)) ? [0, 1] : [0];
+  for (const off of offsets) {
+    const from = start + off;
+    for (let n = 3; n >= 1; n--) {
+      if (from + n > items.length) continue;
+      const label = normalizeText(items.slice(from, from + n).map(w => w.str).join(' '));
+      const b = fruitBranches.find(br => normalizeText(br.name) === label);
+      if (b) return { branch: b.name, span: off + n };
+    }
+  }
+  return null;
+}
+
+async function pdfWords(file) {
+  const buf = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+  const out = [];
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const page = await pdf.getPage(p);
+    const content = await page.getTextContent();
+    content.items.forEach(it => {
+      const raw = (it.str || '').trim();
+      if (!raw) return;
+      const x0 = it.transform[4], y = it.transform[5], w = it.width || 0;
+      const parts = raw.split(/\s+/);
+      // If a cell has more than one number in a single text run, spread them across its width
+      if (parts.length > 1 && parts.every(t => NUM_RE.test(t))) {
+        const chars = raw.length || 1;
+        let idx = 0;
+        parts.forEach(t => {
+          const s = raw.indexOf(t, idx); idx = s + t.length;
+          out.push({ str: t, x0: x0 + w * (s / chars), x1: x0 + w * (idx / chars), y, page: p });
+        });
+      } else {
+        out.push({ str: raw, x0, x1: x0 + w, y, page: p });
+      }
+    });
+  }
+  return out;
+}
+
+function toLines(words, tol) {
+  const lines = [];
+  [...words].sort((a, b) => (a.page - b.page) || (b.y - a.y) || (a.x0 - b.x0)).forEach(w => {
+    let ln = lines.find(l => l.page === w.page && Math.abs(l.y - w.y) <= tol);
+    if (!ln) { ln = { y: w.y, page: w.page, items: [] }; lines.push(ln); }
+    ln.items.push(w);
+  });
+  lines.forEach(l => l.items.sort((a, b) => a.x0 - b.x0));
+  lines.sort((a, b) => (a.page - b.page) || (b.y - a.y));
+  return lines;
+}
+
+function parseOrderPdf(words) {
+  const lines = toLines(words, 4);
+  const center = w => (w.x0 + w.x1) / 2;
+  const branchRows = [], unknownBranches = [], skipped = [];
+
+  lines.forEach(line => {
+    const m = matchBranchAt(line.items, 0, true);
+    if (m) {
+      const def = fruitBranches.find(b => b.name === m.branch);
+      if (def && def.noPdfImport) { if (!skipped.includes(m.branch)) skipped.push(m.branch); return; }
+      branchRows.push({ ...m, line });
+      return;
+    }
+    if (line.items.length && /^[A-Za-z\u0600-\u06FF]/.test(line.items[0].str)) {
+      const vals = line.items.slice(1).filter(w => NUM_RE.test(w.str) || w.str === '-');
+      if (vals.length >= 3) {
+        const label = line.items.slice(0, 2).map(w => w.str).join(' ');
+        if (!unknownBranches.includes(label)) unknownBranches.push(label);
+      }
+    }
+  });
+
+  // Split the sheet into sections (each section has its own column header: fruit / veg)
+  const sections = []; let prev = null;
+  branchRows.forEach(r => {
+    if (!prev || prev.page !== r.line.page || Math.abs(prev.y - r.line.y) > 25) {
+      sections.push({ page: r.line.page, y: r.line.y, rows: [] });
+    }
+    sections[sections.length - 1].rows.push(r);
+    prev = r.line;
+  });
+
+  const data = {}, notes = [], unmatchedCols = [];
+  let cells = 0;
+
+  sections.forEach(sec => {
+    // 1) Real columns are located from where the numbers themselves sit
+    const centers = [];
+    sec.rows.forEach(r => r.line.items.slice(r.span).forEach(w => { if (NUM_RE.test(w.str)) centers.push(center(w)); }));
+    const cols = [];
+    centers.sort((a, b) => a - b).forEach(c => {
+      const col = cols.find(k => Math.abs(k.c - c) <= 8);
+      if (col) { col.pts.push(c); col.c = col.pts.reduce((s, x) => s + x, 0) / col.pts.length; }
+      else cols.push({ c, pts: [c], words: [] });
+    });
+    if (!cols.length) return;
+
+    // 2) Each column's header comes from the header rows above the first branch row
+    lines.filter(l => l.page === sec.page && l.y > sec.y && l.y <= sec.y + 34)
+      .forEach(l => l.items.forEach(w => {
+        const best = cols.reduce((a, k) => Math.abs(k.c - center(w)) < Math.abs(a.c - center(w)) ? k : a, cols[0]);
+        if (Math.abs(best.c - center(w)) <= 20) best.words.push(w);
+      }));
+    cols.forEach(k => {
+      k.words.sort((a, b) => (b.y - a.y) || (a.x0 - b.x0));
+      k.label = k.words.reduce((acc, w, i) => {
+        const prev = k.words[i - 1];
+        const glue = prev && Math.abs(prev.y - w.y) < 2 && (w.x0 - prev.x1) < 1.2 ? '' : ' ';
+        return i ? acc + glue + w.str : w.str;
+      }, '').trim();
+      k.item = /branch/i.test(k.label) ? null : matchColumnLabel(k.label);
+      if (!k.item && k.label) unmatchedCols.push(k.label);
+    });
+
+    // 3) Assign numbers to columns, and separate out anything handwritten
+    const isText = w => !NUM_RE.test(w.str) && w.str !== '-';
+    const adjacent = (a, b) => b.x0 - a.x1 < 12;
+    sec.rows.forEach(r => {
+      const items = r.line.items;
+      let i = r.span;
+      while (i < items.length) {
+        if (matchBranchAt(items, i)) break; // the branch name repeated on the far side
+        const w = items[i];
+        if (w.str === '-') { i++; continue; }
+        if (NUM_RE.test(w.str)) {
+          const best = cols.reduce((a, k) => Math.abs(k.c - center(w)) < Math.abs(a.c - center(w)) ? k : a, cols[0]);
+          if (Math.abs(best.c - center(w)) <= 16 && best.item) {
+            if (!data[r.branch]) data[r.branch] = {};
+            data[r.branch][best.item] = parseFloat(w.str);
+            best.used = true;
+            cells++;
+          }
+          i++; continue;
+        }
+        // Text: gather the adjoining words + the number next to them, if any
+        let j = i + 1;
+        while (j < items.length && isText(items[j]) && adjacent(items[j - 1], items[j])) j++;
+        let text = items.slice(i, j).map(x => x.str).join(' ');
+        if (j < items.length && NUM_RE.test(items[j].str) && adjacent(items[j - 1], items[j])) {
+          text += ' ' + items[j].str; j++;
+        }
+        const note = `${r.branch}: ${text}`;
+        if (!notes.includes(note)) notes.push(note);
+        i = j;
+      }
+    });
+
+    // Numbers written in the column header itself (like "kozbra 8")
+    cols.forEach(k => {
+      if (k.used || !k.item) return;
+      const extra = k.words.filter(w => NUM_RE.test(w.str)).map(w => w.str);
+      if (extra.length) {
+        const note = `${k.item}: ${extra.join(' ')} (written in the header)`;
+        if (!notes.includes(note)) notes.push(note);
+      }
+    });
+  });
+
+  return { data, cells, notes, skipped, unmatchedCols: [...new Set(unmatchedCols)], unknownBranches, branches: Object.keys(data).length };
+}
+
+/* ---- Excel (.xlsx/.xls) version of the same order sheet ---- */
+function parseOrderExcel(buf) {
+  const wb = XLSX.read(buf, { type: 'array' });
+  const data = {}, notes = [], unmatchedColsSet = new Set(), unknownBranches = [], skipped = [];
+  let cells = 0;
+  const isBlankish = v => v === undefined || v === null || String(v).trim() === '' || String(v).trim() === '-';
+  const isNum = v => typeof v === 'number' || (typeof v === 'string' && /^\d+(\.\d+)?$/.test(v.trim()));
+
+  wb.SheetNames.forEach(sheetName => {
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: '', raw: true });
+    let branchCol = -1, cols = [];
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r];
+      const bcIdx = row.findIndex(v => /branch\s*name/i.test(String(v)));
+      if (bcIdx !== -1) {
+        branchCol = bcIdx; cols = [];
+        row.forEach((v, ci) => {
+          if (ci === branchCol) return;
+          const label = String(v || '').trim();
+          if (!label || /^sn\.?$/i.test(label)) return;
+          const item = matchColumnLabel(label);
+          if (item) cols.push({ c: ci, item });
+          else {
+            const clean = label.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+            if (clean) unmatchedColsSet.add(clean);
+          }
+        });
+        continue;
+      }
+      if (branchCol === -1) continue; // no header seen yet
+      const rawBranch = row[branchCol];
+      if (isBlankish(rawBranch)) continue;
+      const branchLabel = String(rawBranch).trim();
+      if (/^total$/i.test(branchLabel) || /^sn\.?$/i.test(branchLabel)) continue;
+      const known = fruitBranches.find(b => normalizeText(b.name) === normalizeText(branchLabel));
+      if (!known) { if (!unknownBranches.includes(branchLabel)) unknownBranches.push(branchLabel); continue; }
+      if (known.noPdfImport) { if (!skipped.includes(known.name)) skipped.push(known.name); continue; }
+      cols.forEach(col => {
+        const raw = row[col.c];
+        if (isBlankish(raw)) return;
+        if (isNum(raw)) {
+          if (!data[known.name]) data[known.name] = {};
+          data[known.name][col.item] = typeof raw === 'number' ? raw : parseFloat(raw);
+          cells++;
+        } else {
+          const note = `${known.name}: ${col.item} ${String(raw).trim()}`;
+          if (!notes.includes(note)) notes.push(note);
+        }
+      });
+    }
+  });
+
+  return { data, cells, notes, skipped, unmatchedCols: [...unmatchedColsSet], unknownBranches, branches: Object.keys(data).length };
+}
+
+let pendingNewCols = [];
+async function addMissingColumns() {
+  if (!pendingNewCols.length) return;
+  let added = 0;
+  pendingNewCols.forEach(label => {
+    const name = label.replace(/\b\w/g, c => c.toUpperCase());
+    if (fruitItems.some(it => normalizeText(it.name) === normalizeText(name))) return;
+    fruitItems.push({ name, unit: 'KG', price: 0, category: classifyName(name) });
+    added++;
+  });
+  if (!added) { toast('All of them already exist', 'ok'); return; }
+  const ok = await saveFruitItems();
+  if (ok) {
+    toast(`Added ${added} items at zero price — update their prices`, 'ok');
+    renderEntryGrid();
+    setHint('pdfImportHint', 'Added to the catalog. Click "Extract quantities" again to read the full file.', 'ok');
+  } else toast('Save failed', 'bad');
+}
+
+function renderPdfReport(res) {
+  const box = $('pdfReport');
+  const blocks = [];
+  if (res.skipped && res.skipped.length) blocks.push(`<div><b>Branches skipped on purpose (not imported from PDF):</b><br>${res.skipped.map(esc).join(' · ')}<br><span style="color:var(--muted)">Enter them by hand in the distribution grid, or change the setting in the Branches tab.</span></div>`);
+  if (res.notes.length) blocks.push(`<div><b>Handwritten notes — enter these by hand:</b><br>${res.notes.map(esc).join(' · ')}</div>`);
+  if (res.unmatchedCols.length) {
+    pendingNewCols = res.unmatchedCols.map(c => c.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
+    blocks.push(`<div><b>Columns not in the catalog (their quantities were skipped):</b><br>${res.unmatchedCols.map(esc).join(' · ')}
+      <div style="margin-top:10px"><button class="btn btn-ghost btn-sm" id="addMissingColsBtn">Add these items to the catalog</button></div></div>`);
+  } else pendingNewCols = [];
+  if (res.unknownBranches.length) blocks.push(`<div><b>Branches in the file you don't have:</b><br>${res.unknownBranches.map(esc).join(' · ')}</div>`);
+  if (!blocks.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  box.innerHTML = blocks.join('<div class="divider"></div>');
+  box.style.display = '';
+  const btn = $('addMissingColsBtn');
+  if (btn) btn.addEventListener('click', addMissingColumns);
+}
+
+async function importPdfOrder() {
+  const file = $('pdfImportFile').files[0];
+  const btn = $('pdfImportBtn');
+  if (!file) { setHint('pdfImportHint', 'Pick a file first.', 'bad'); return; }
+  if (!$('entryDate').value) { setHint('pdfImportHint', 'Pick a date first.', 'bad'); return; }
+  const name = (file.name || '').toLowerCase();
+  const isExcel = name.endsWith('.xlsx') || name.endsWith('.xls') || /spreadsheet|ms-excel/.test(file.type || '');
+  const isPdf = name.endsWith('.pdf') || file.type === 'application/pdf';
+  if (!isExcel && !isPdf) {
+    setHint('pdfImportHint', "That file type isn't supported. Use a PDF (with selectable text) or an Excel .xlsx/.xls file — a photo or screenshot can't be read reliably.", 'bad');
+    return;
+  }
+  if (isExcel && !libReady('Excel', typeof XLSX !== 'undefined' ? XLSX : undefined)) return;
+  if (isPdf && !libReady('PDF', typeof pdfjsLib !== 'undefined' ? pdfjsLib : undefined)) return;
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Reading';
+  setHint('pdfImportHint', 'Analyzing the file...');
+  try {
+    const res = isExcel
+      ? parseOrderExcel(await file.arrayBuffer())
+      : parseOrderPdf(await pdfWords(file));
+    if (!res.branches) {
+      setHint('pdfImportHint', "Couldn't find any known branch in the file. Check the branch names in the Branches tab match the file.", 'bad');
+      renderPdfReport(res);
+    } else {
+      Object.keys(res.data).forEach(b => {
+        if (!currentEntryData[b]) currentEntryData[b] = {};
+        Object.assign(currentEntryData[b], res.data[b]);
+      });
+      renderEntryGrid();
+      renderPdfReport(res);
+      setHint('pdfImportHint', `Read ${res.branches} branches and ${res.cells} cells. Review the grid above before saving.`, 'ok');
+      toast(`Read ${res.cells} cells from the file`, 'ok');
+    }
+  } catch (e) {
+    setHint('pdfImportHint', isExcel
+      ? "Couldn't read the Excel file. Make sure it isn't corrupted or password-protected."
+      : "Couldn't read the file. Make sure it's a PDF with selectable text (not a scanned image).", 'bad');
+  }
+  btn.disabled = false; btn.textContent = 'Extract quantities';
+}
+
+/* ===================== SCAN IMPORT (MOJ ALBAHAR grid OCR) ===================== */
+// This sheet only ever arrives as a photo of a printed grid (never a real PDF/Excel).
+// Strategy: detect the table's own grid lines in the photo (so it works whatever the
+// crop/angle/size is), then OCR each cell on its own — far more reliable than OCR'ing
+// the whole page, because the gridlines themselves are what confuse a full-page OCR pass.
+// Column/row identity is read from the sheet itself (header row + branch column), via the
+// same fuzzy matcher used for the PDF import, not a hardcoded layout — so a reordered or
+// slightly different sheet is still caught instead of silently misread.
+
+function toGrayscale(imageData) {
+  const { data, width, height } = imageData;
+  const gray = new Uint8ClampedArray(width * height);
+  for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+    gray[p] = (data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114) | 0;
+  }
+  return gray;
+}
+function otsuThreshold(gray) {
+  const hist = new Array(256).fill(0);
+  for (let i = 0; i < gray.length; i++) hist[gray[i]]++;
+  const total = gray.length;
+  let sum = 0; for (let t = 0; t < 256; t++) sum += t * hist[t];
+  let sumB = 0, wB = 0, varMax = 0, threshold = 127;
+  for (let t = 0; t < 256; t++) {
+    wB += hist[t]; if (!wB) continue;
+    const wF = total - wB; if (!wF) break;
+    sumB += t * hist[t];
+    const mB = sumB / wB, mF = (sum - sumB) / wF;
+    const v = wB * wF * (mB - mF) * (mB - mF);
+    if (v > varMax) { varMax = v; threshold = t; }
+  }
+  return threshold;
+}
+function detectGridLines(gray, width, height) {
+  const th = otsuThreshold(gray);
+  const bin = new Uint8Array(width * height);
+  for (let i = 0; i < gray.length; i++) bin[i] = gray[i] < th ? 1 : 0;
+  const rowRun = new Float32Array(height);
+  for (let y = 0; y < height; y++) {
+    let run = 0, best = 0; const off = y * width;
+    for (let x = 0; x < width; x++) { if (bin[off + x]) { run++; if (run > best) best = run; } else run = 0; }
+    rowRun[y] = best / width;
+  }
+  const colRun = new Float32Array(width);
+  for (let x = 0; x < width; x++) {
+    let run = 0, best = 0;
+    for (let y = 0; y < height; y++) { if (bin[y * width + x]) { run++; if (run > best) best = run; } else run = 0; }
+    colRun[x] = best / height;
+  }
+  const rowCand = []; for (let y = 0; y < height; y++) if (rowRun[y] > 0.3) rowCand.push(y);
+  const colCand = []; for (let x = 0; x < width; x++) if (colRun[x] > 0.15) colCand.push(x);
+  const cluster = (idxs, gap) => {
+    if (!idxs.length) return [];
+    const groups = [[idxs[0]]];
+    for (let i = 1; i < idxs.length; i++) {
+      if (idxs[i] - groups[groups.length - 1].slice(-1)[0] <= gap) groups[groups.length - 1].push(idxs[i]);
+      else groups.push([idxs[i]]);
+    }
+    return groups.map(g => Math.round(g.reduce((a, b) => a + b, 0) / g.length));
+  };
+  let rowLines = cluster(rowCand, Math.max(8, Math.round(height * 0.004)));
+  let colLines = cluster(colCand, Math.max(8, Math.round(width * 0.004)));
+  const m = 0.01;
+  rowLines = rowLines.filter(y => y > height * m && y < height * (1 - m));
+  colLines = colLines.filter(x => x > width * m && x < width * (1 - m));
+  return { rowLines, colLines };
+}
+
+async function renderPdfPageToCanvasHQ(file, targetLongSide) {
+  const buf = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+  const page = await pdf.getPage(1);
+  const base = page.getViewport({ scale: 1 });
+  const longSide = Math.max(base.width, base.height);
+  const scale = Math.max(2, targetLongSide / longSide);
+  const viewport = page.getViewport({ scale });
+  const canvas = document.createElement('canvas');
+  canvas.width = viewport.width; canvas.height = viewport.height;
+  await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+  return canvas;
+}
+async function loadFileToCanvas(file) {
+  if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '')) {
+    // Scanned sheets are the whole point here, so render at a resolution high enough
+    // for per-cell OCR to work, not the smaller size used for on-screen PDF previews.
+    return renderPdfPageToCanvasHQ(file, 4200);
+  }
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => {
+      const im = new Image();
+      im.onload = () => res(im);
+      im.onerror = rej;
+      im.src = url;
+    });
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+    canvas.getContext('2d').drawImage(img, 0, 0);
+    return canvas;
+  } finally { URL.revokeObjectURL(url); }
+}
+
+function cropCellCanvas(sourceCanvas, x0, y0, x1, y1, scale) {
+  const pad = 4;
+  x0 += pad; y0 += pad; x1 -= pad; y1 -= pad;
+  const w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0);
+  const out = document.createElement('canvas');
+  out.width = w * scale; out.height = h * scale;
+  const ctx = out.getContext('2d');
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(sourceCanvas, x0, y0, w, h, 0, 0, w * scale, h * scale);
+  // Binarize this cell on its own threshold (not the whole page's). This is what makes
+  // per-cell OCR so much more reliable than reading the full photo in one pass — faint
+  // paper texture/shadow inside one small cell washes out instead of reading as a digit.
+  const id = ctx.getImageData(0, 0, out.width, out.height);
+  const gray = toGrayscale(id);
+  const th = otsuThreshold(gray);
+  for (let i = 0, p = 0; i < id.data.length; i += 4, p++) {
+    const v = gray[p] < th ? 0 : 255;
+    id.data[i] = id.data[i + 1] = id.data[i + 2] = v;
+  }
+  ctx.putImageData(id, 0, 0);
+  return out;
+}
+
+// A cell's OCR text should be a plain number, a "N = weight" compound (piece count = KG,
+// used for watermelon/rockmelon on this sheet), or a lone "=" meaning "not ordered". Anything
+// else is OCR noise on a blank cell or genuinely unreadable — never guessed at, only flagged.
+function parseMojCellValue(raw) {
+  const t = (raw || '').replace(/[^\d.=]/g, '').trim();
+  if (!t) return { value: 0, kind: 'blank' };
+  let m = t.match(/^(\d+)=(\d+(?:\.\d+)?)$/);
+  if (m) return { value: parseFloat(m[2]), kind: 'compound' };
+  if (/^=+$/.test(t)) return { value: 0, kind: 'ditto' };
+  m = t.match(/^(\d+(?:\.\d+)?)$/);
+  if (m) return { value: parseFloat(m[1]), kind: 'plain' };
+  return { value: null, kind: 'unreadable' };
+}
+
+let mojOcrWorker = null;
+async function getMojOcrWorker() {
+  if (mojOcrWorker) return mojOcrWorker;
+  mojOcrWorker = await Tesseract.createWorker('eng');
+  return mojOcrWorker;
+}
+async function ocrCell(worker, canvas, whitelist, psm) {
+  // psm 6 ("a uniform block of text") for header/branch-name cells, which can wrap to two
+  // lines (e.g. "Business Bay", "RED APPLE"); psm 7 (single line) for numeric data cells,
+  // which are always one line and benefits from not trying to guess a paragraph shape.
+  await worker.setParameters({ tessedit_pageseg_mode: psm || '6', tessedit_char_whitelist: whitelist || '' });
+  const { data: { text } } = await worker.recognize(canvas);
+  return (text || '').replace(/\s+/g, ' ').trim();
+}
+
+async function parseMojAlbaharScan(file, progressCb) {
+  const sourceCanvas = await loadFileToCanvas(file);
+  const ctx = sourceCanvas.getContext('2d');
+  const { width, height } = sourceCanvas;
+  if (width < 1200 || height < 900) {
+    throw new Error('LOW_RES');
+  }
+  const gray = toGrayscale(ctx.getImageData(0, 0, width, height));
+  const { rowLines, colLines } = detectGridLines(gray, width, height);
+  if (rowLines.length < 11 || rowLines.length > 15 || colLines.length < 18 || colLines.length > 26) {
+    throw new Error('GRID_MISMATCH');
+  }
+  const nRows = rowLines.length - 1, nCols = colLines.length - 1;
+  const worker = await getMojOcrWorker();
+
+  // Header row (row band 0): OCR each column header and fuzzy-match it to a catalog item,
+  // the same way the PDF importer matches column labels. A blank/unmatched header = spacer
+  // column, skipped.
+  const colItems = [];
+  for (let c = 1; c < nCols - 1; c++) { // skip leftmost/rightmost branch-name columns
+    const cv = cropCellCanvas(sourceCanvas, colLines[c], rowLines[0], colLines[c + 1], rowLines[1], 3);
+    const txt = await ocrCell(worker, cv, '');
+    const cleaned = txt.replace(/[^a-zA-Z()>\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    const item = matchColumnLabel(cleaned);
+    // A real header is a short word or two, with at least one real word in it. Noisy text
+    // (too long, or just scattered 1-2 letter fragments) means this is a blank cell being
+    // misread, not an unrecognized item — don't report it as one, and don't offer to add it.
+    const looksReal = cleaned.length <= 22 && cleaned.split(' ').some(w => w.length >= 3);
+    const label = (!item && looksReal) ? cleaned : '';
+    const compound = />\s*kg/i.test(cleaned) || /pcs/i.test(cleaned);
+    colItems.push({ c, label, item: item || null, compound });
+    if (progressCb) progressCb(`Reading headers... (${c}/${nCols - 2})`);
+  }
+
+  // Row labels (leftmost column), skipping the header row. Fuzzy-match against known
+  // branches; the TOTAL row is detected by its label and used only for cross-checking.
+  const rowBranches = [];
+  let totalRowIdx = -1;
+  for (let r = 1; r < nRows; r++) {
+    const cv = cropCellCanvas(sourceCanvas, colLines[0], rowLines[r], colLines[1], rowLines[r + 1], 3);
+    const txt = await ocrCell(worker, cv, '');
+    const norm = normalizeText(txt.replace(/[^a-zA-Z\s]/g, ' '));
+    // The last grid row is always the TOTAL row on this sheet; also recognize it by text
+    // in case OCR on the label is noisy.
+    if (/total/.test(norm) || r === nRows - 1) { totalRowIdx = r; rowBranches.push(null); continue; }
+    let branch = fruitBranches.find(b => normalizeText(b.name) === norm);
+    if (!branch) {
+      let best = null, bestD = 99;
+      fruitBranches.forEach(b => {
+        const d = editDistance(normalizeText(b.name), norm);
+        if (d < bestD) { bestD = d; best = b; }
+      });
+      if (best && bestD <= 2) branch = best;
+    }
+    rowBranches.push({ raw: txt.trim(), branch: branch || null });
+    if (progressCb) progressCb(`Reading branch rows... (${r}/${nRows - 1})`);
+  }
+
+  const data = {}, notes = [], unmatchedCols = [], unknownBranches = [], skipped = [], columnWarnings = [];
+  let cells = 0;
+  const totals = {}; // item -> summed value read from branch rows, for cross-check
+
+  for (let r = 1; r < nRows; r++) {
+    if (r === totalRowIdx) continue;
+    const rb = rowBranches[r - 1];
+    if (!rb) continue;
+    if (!rb.branch) { if (rb.raw && !unknownBranches.includes(rb.raw)) unknownBranches.push(rb.raw); continue; }
+    if (rb.branch.noPdfImport) { if (!skipped.includes(rb.branch.name)) skipped.push(rb.branch.name); continue; }
+    for (const col of colItems) {
+      if (!col.item) continue;
+      const cv = cropCellCanvas(sourceCanvas, colLines[col.c], rowLines[r], colLines[col.c + 1], rowLines[r + 1], 3);
+      const txt = await ocrCell(worker, cv, '0123456789.=', '7');
+      const parsed = parseMojCellValue(txt);
+      if (parsed.kind === 'unreadable') {
+        notes.push(`${rb.branch.name}: ${col.item} — couldn't read this cell clearly, enter it by hand`);
+        continue;
+      }
+      if (parsed.value > 0) {
+        if (!data[rb.branch.name]) data[rb.branch.name] = {};
+        data[rb.branch.name][col.item] = (data[rb.branch.name][col.item] || 0) + parsed.value;
+        totals[col.item] = (totals[col.item] || 0) + parsed.value;
+        cells++;
+      }
+    }
+    if (progressCb) progressCb(`Reading quantities... (row ${r}/${nRows - 1})`);
+  }
+  colItems.filter(c => !c.item && c.label).forEach(c => { if (!unmatchedCols.includes(c.label)) unmatchedCols.push(c.label); });
+
+  // Best-effort cross-check against the printed TOTAL row: if we can read a clean number
+  // out of a total cell, compare it to what we summed from the branch rows.
+  if (totalRowIdx !== -1) {
+    for (const col of colItems) {
+      // Compound (PCS>KG) columns print their TOTAL as a little piece-count/weight sub-grid,
+      // not a single number — OCR'ing that reliably as plain digits isn't safe, so skip the
+      // cross-check there rather than risk a false alarm (or worse, a false "all clear").
+      if (!col.item || !(col.item in totals) || col.compound) continue;
+      const cv = cropCellCanvas(sourceCanvas, colLines[col.c], rowLines[totalRowIdx], colLines[col.c + 1], rowLines[totalRowIdx + 1], 3);
+      const txt = await ocrCell(worker, cv, '0123456789.');
+      const nums = (txt.match(/\d+(?:\.\d+)?/g) || []).map(Number).filter(n => n > 0);
+      if (!nums.length) continue;
+      const printedTotal = Math.max(...nums); // the weight figure is usually the larger of the two numbers in that cell
+      const ours = totals[col.item];
+      if (Math.abs(printedTotal - ours) > Math.max(0.05, printedTotal * 0.02)) {
+        columnWarnings.push(`${col.item}: we read a total of ${fmtQ(ours)}, but the sheet's TOTAL row shows ${fmtQ(printedTotal)} — check this column`);
+      }
+    }
+  }
+
+  return { data, cells, notes, skipped, unmatchedCols, unknownBranches, branches: Object.keys(data).length, columnWarnings };
+}
+
+function renderMojReport(res) {
+  const box = $('mojReport');
+  const blocks = [];
+  if (res.columnWarnings && res.columnWarnings.length) blocks.push(`<div><b style="color:var(--bad)">Totals don't match the sheet — review these columns carefully:</b><br>${res.columnWarnings.map(esc).join('<br>')}</div>`);
+  if (res.skipped && res.skipped.length) blocks.push(`<div><b>Branches skipped on purpose (not imported):</b><br>${res.skipped.map(esc).join(' · ')}</div>`);
+  if (res.notes.length) blocks.push(`<div><b>Couldn't read these cells clearly — enter them by hand:</b><br>${res.notes.map(esc).join('<br>')}</div>`);
+  if (res.unmatchedCols.length) {
+    pendingNewCols = res.unmatchedCols.map(c => c.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
+    blocks.push(`<div><b>Columns not in the catalog (skipped):</b><br>${res.unmatchedCols.map(esc).join(' · ')}
+      <div style="margin-top:10px"><button class="btn btn-ghost btn-sm" id="addMissingColsBtn2">Add these items to the catalog</button></div></div>`);
+  } else pendingNewCols = [];
+  if (res.unknownBranches.length) blocks.push(`<div><b>Rows we couldn't match to a branch:</b><br>${res.unknownBranches.map(esc).join(' · ')}</div>`);
+  if (!blocks.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  box.innerHTML = blocks.join('<div class="divider"></div>');
+  box.style.display = '';
+  const btn = $('addMissingColsBtn2');
+  if (btn) btn.addEventListener('click', addMissingColumns);
+}
+
+async function importMojAlbaharScan() {
+  const file = $('mojImportFile').files[0];
+  const btn = $('mojImportBtn');
+  if (!file) { setHint('mojImportHint', 'Pick a photo or PDF first.', 'bad'); return; }
+  if (!$('entryDate').value) { setHint('mojImportHint', 'Pick a date first.', 'bad'); return; }
+  if (!libReady('OCR', typeof Tesseract !== 'undefined' ? Tesseract : undefined)) return;
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Reading';
+  $('mojReport').style.display = 'none';
+  setHint('mojImportHint', 'Finding the table grid...');
+  try {
+    const res = await parseMojAlbaharScan(file, msg => setHint('mojImportHint', msg));
+    if (!res.branches) {
+      setHint('mojImportHint', "Couldn't match any branch row on this scan. Make sure the photo is straight, well-lit and shows the full table, then try again.", 'bad');
+      renderMojReport(res);
+    } else {
+      Object.keys(res.data).forEach(b => {
+        if (!currentEntryData[b]) currentEntryData[b] = {};
+        Object.assign(currentEntryData[b], res.data[b]);
+      });
+      renderEntryGrid();
+      renderMojReport(res);
+      const warn = res.columnWarnings && res.columnWarnings.length ? ` ${res.columnWarnings.length} column(s) look off — check the warning above.` : '';
+      setHint('mojImportHint', `Read ${res.branches} branches and ${res.cells} cells.${warn} Review every number in the grid above before saving — this came from OCR, not text.`, res.columnWarnings.length ? 'bad' : 'ok');
+      toast(`Read ${res.cells} cells from the scan`, res.columnWarnings.length ? 'bad' : 'ok');
+    }
+  } catch (e) {
+    if (e.message === 'LOW_RES') setHint('mojImportHint', 'This image is too small/low-resolution to read reliably. Use a sharper photo or a document-scanner app.', 'bad');
+    else if (e.message === 'GRID_MISMATCH') setHint('mojImportHint', "Couldn't find this sheet's table grid clearly. Make sure the photo is straight, uncropped, well-lit and shows the whole table, then try again.", 'bad');
+    else setHint('mojImportHint', 'Something went wrong reading the scan. Try a clearer, straighter photo.', 'bad');
+  }
+  btn.disabled = false; btn.textContent = 'Read scan';
+}
+
+/* ===================== OCR PRICE UPDATE ===================== */
+function normalizeWord(s) { return (s || '').toString().toLowerCase().replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim(); }
+function guessCatalogMatch(description) {
+  const descNorm = normalizeWord(description);
+  const descWords = descNorm.split(' ').filter(Boolean);
+  let best = null, bestScore = 0;
+  fruitItems.forEach(it => {
+    const nameNorm = normalizeWord(it.name);
+    const nameWords = nameNorm.split(' ').filter(Boolean);
+    if (!nameWords.length) return;
+    let score = 0;
+    if (descNorm.includes(nameNorm) || nameNorm.includes(descNorm)) score += 5;
+    const matching = nameWords.filter(w => descWords.includes(w));
+    score += matching.length * 2;
+    if (matching.length === nameWords.length) score += 3;
+    if (score > bestScore) { bestScore = score; best = it; }
+  });
+  return bestScore >= 2 ? best : null;
+}
+async function renderPdfPageToCanvas(file, pageNum) {
+  const buf = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+  const page = await pdf.getPage(pageNum);
+  const viewport = page.getViewport({ scale: 2.2 });
+  const canvas = document.createElement('canvas');
+  canvas.width = viewport.width; canvas.height = viewport.height;
+  await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+  return canvas;
+}
+function parseInvoiceText(text) {
+  const pattern = /^\s*\d+[_|\s]*\|?\s*(.+?)\s+[\d,]+\.\d+\s+(KG|PCS|BOX|BUNH|PKT|CTN|BUNCH|BAG)\s+([\d,]+\.\d+)[\]\)]?\s+/gim;
+  const rows = []; let m;
+  while ((m = pattern.exec(text)) !== null) {
+    const description = m[1].replace(/^[\[\|\s]+/, '').trim();
+    const price = parseFloat(m[3].replace(/,/g, ''));
+    if (description && !isNaN(price)) rows.push({ description, unit: m[2], price });
+  }
+  return rows;
+}
+
+async function extractInvoicePrices() {
+  const file = $('priceInvoiceFile').files[0];
+  const btn = $('priceExtractBtn');
+  if (!file) { setHint('priceExtractHint', 'Pick an invoice file first.', 'bad'); return; }
+  if (!libReady('OCR', typeof Tesseract !== 'undefined' ? Tesseract : undefined)) return;
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Reading';
+  setHint('priceExtractHint', 'Preparing the page...');
+  $('priceReviewCard').style.display = 'none';
+  try {
+    const source = file.type === 'application/pdf' ? await renderPdfPageToCanvas(file, 1) : file;
+    setHint('priceExtractHint', 'Reading the text from the invoice (this can take about half a minute)...');
+    const { data: { text } } = await Tesseract.recognize(source, 'eng');
+    const rows = parseInvoiceText(text);
+    if (!rows.length) {
+    setHint('priceExtractHint', 'No rows found on the invoice. Try a clearer photo, or check it matches the usual layout.', 'bad');
+    } else {
+      lastInvoiceRows = rows.map(r => {
+        const match = guessCatalogMatch(r.description);
+        return { ...r, matchedItem: match ? match.name : '', include: !!match };
+      });
+      renderPriceReview();
+    setHint('priceExtractHint', `Read ${rows.length} rows. Review the matches below.`, 'ok');
+      $('priceReviewCard').style.display = '';
+    }
+  } catch (e) {
+    setHint('priceExtractHint', 'An error occurred while reading. Try a clearer photo.', 'bad');
+  }
+  btn.disabled = false; btn.textContent = 'Read invoice';
+}
+
+function renderPriceReview() {
+  const options = fruitItems.map(it => `<option value="${esc(it.name)}">${esc(it.name)}</option>`).join('');
+  let html = '<table><thead><tr><th></th><th class="stick-start">Description on invoice</th><th class="n">New price</th><th>Catalog item</th><th class="n">Current price</th><th class="n">Difference</th></tr></thead><tbody>';
+  lastInvoiceRows.forEach((r, i) => {
+    const cur = fruitItems.find(it => it.name === r.matchedItem);
+    const diff = cur ? r.price - cur.price : null;
+    const diffTxt = diff === null ? '—' : (diff > 0 ? '+' : '') + fmt(diff);
+    const diffColor = diff === null ? 'var(--muted)' : (diff > 0 ? 'var(--bad)' : (diff < 0 ? 'var(--ok)' : 'var(--muted)'));
+    html += `<tr>
+      <td><input type="checkbox" ${r.include ? 'checked' : ''} data-inc="${i}" style="width:16px;height:16px;accent-color:var(--fruit)"></td>
+      <td class="stick-start" style="font-size:12px">${esc(r.description)}</td>
+      <td class="n" style="font-weight:700">${fmt(r.price)}</td>
+      <td><select data-match="${i}">${'<option value="">— Not set —</option>' + options.replace(`value="${esc(r.matchedItem)}"`, `value="${esc(r.matchedItem)}" selected`)}</select></td>
+      <td class="n" id="cp_${i}">${cur ? fmt(cur.price) : '—'}</td>
+      <td class="n" id="cd_${i}" style="color:${diffColor}">${diffTxt}</td></tr>`;
+  });
+  html += '</tbody></table>';
+  $('priceReviewWrap').innerHTML = html;
+  $('priceCountBadge').textContent = `${lastInvoiceRows.length} rows`;
+}
+
+async function applyInvoicePrices() {
+  const toApply = lastInvoiceRows.filter(r => r.include && r.matchedItem);
+  if (!toApply.length) { setHint('priceApplyHint', 'No confirmed rows to update.', 'bad'); return; }
+  const backup = JSON.parse(JSON.stringify(fruitItems));
+  toApply.forEach(r => { const it = fruitItems.find(x => x.name === r.matchedItem); if (it) it.price = r.price; });
+  const ok = await saveFruitItems();
+  if (ok) {
+    setHint('priceApplyHint', `Updated the price of ${toApply.length} items. These prices become the default for any new day.`, 'ok');
+    toast('Prices updated', 'ok');
+    renderPriceReview();
+  } else { fruitItems = backup; setHint('priceApplyHint', 'Save failed, try again.', 'bad'); }
+}
+
+/* ===================== WIRING ===================== */
+document.addEventListener('DOMContentLoaded', () => {
+  $('unlockBtn').addEventListener('click', unlockApp);
+  $('passwordInput').addEventListener('keypress', e => { if (e.key === 'Enter') unlockApp(); });
+  document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchView(b.dataset.view)));
+
+  // Entry
+  $('entryDate').addEventListener('change', loadDailyEntry);
+  $('entrySearch').addEventListener('input', renderEntryGrid);
+  $('entryHideEmpty').addEventListener('change', renderEntryGrid);
+  $('entryFilter').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    entryFilter = b.dataset.f;
+    $('entryFilter').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    renderEntryGrid();
+  });
+  $('entryGrid').addEventListener('input', onGridInput);
+  $('entryGrid').addEventListener('keydown', onGridKey);
+  $('entryTaxInput').addEventListener('input', recalcEntry);
+  $('entryInvoiceTotalInput').addEventListener('input', recalcEntry);
+  $('saveEntryBtn').addEventListener('click', saveDailyEntry);
+  $('entryExportBtn').addEventListener('click', exportEntryExcel);
+  $('entryClearBtn').addEventListener('click', () => {
+    const filled = Object.values(currentEntryData).reduce((n, o) => n + Object.keys(o || {}).length, 0);
+    if (!filled) { toast('The grid is already empty', 'ok'); return; }
+    if (!confirm(`Clear all ${filled} quantities in the grid for ${$('entryDate').value}?\n\nPrices are kept. Nothing is deleted from the server until you press "Save today's data".`)) return;
+    currentEntryData = {};
+    renderEntryGrid();
+    toast('Grid cleared — press Save to apply it to this day', 'ok');
+  });
+
+  // Number size control
+  $('entryZoom').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    $('entryZoom').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    const wrap = $('entryGrid').closest('.tbl-scroll');
+    wrap.classList.remove('zoom-lg', 'zoom-xl');
+    if (b.dataset.z) wrap.classList.add(b.dataset.z);
+    try { localStorage.setItem('entryZoom', b.dataset.z); } catch (err) {}
+  });
+
+  // Full screen
+  $('entryFsBtn').addEventListener('click', () => {
+    const card = $('entryGrid').closest('.card');
+    const on = card.classList.toggle('fs');
+    document.body.classList.toggle('fs-on', on);
+    $('entryFsBtn').textContent = on ? 'Exit full screen' : 'Full screen';
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    const card = document.querySelector('.card.fs');
+    if (!card) return;
+    card.classList.remove('fs');
+    document.body.classList.remove('fs-on');
+    $('entryFsBtn').textContent = 'Full screen';
+  });
+  $('pdfImportBtn').addEventListener('click', importPdfOrder);
+  $('mojImportBtn').addEventListener('click', importMojAlbaharScan);
+
+  // Summary
+  $('summaryBtn').addEventListener('click', loadSummary);
+  $('summaryExportBtn').addEventListener('click', exportSummaryExcel);
+  $('summaryBranchExportBtn').addEventListener('click', exportSummaryByBranchExcel);
+  $('summaryMode').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    summaryMode = b.dataset.m;
+    $('summaryMode').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    applySummaryMode();
+  });
+
+  // Prices
+  $('priceExtractBtn').addEventListener('click', extractInvoicePrices);
+  $('priceApplyBtn').addEventListener('click', applyInvoicePrices);
+  $('priceReviewWrap').addEventListener('change', e => {
+    const t = e.target;
+    if (t.dataset.inc !== undefined) { lastInvoiceRows[t.dataset.inc].include = t.checked; }
+    if (t.dataset.match !== undefined) {
+      const i = t.dataset.match;
+      lastInvoiceRows[i].matchedItem = t.value;
+      lastInvoiceRows[i].include = !!t.value;
+      const cur = fruitItems.find(x => x.name === t.value);
+      $('cp_' + i).textContent = cur ? fmt(cur.price) : '—';
+      const cd = $('cd_' + i);
+      if (cur) {
+        const d = lastInvoiceRows[i].price - cur.price;
+        cd.textContent = (d > 0 ? '+' : '') + fmt(d);
+        cd.style.color = d > 0 ? 'var(--bad)' : (d < 0 ? 'var(--ok)' : 'var(--muted)');
+      } else { cd.textContent = '—'; cd.style.color = 'var(--muted)'; }
+    }
+  });
+
+  // Journal
+  $('journalBtn').addEventListener('click', generateJournal);
+  $('journalExportBtn').addEventListener('click', exportJournalExcel);
+  $('journalTableWrap').addEventListener('input', e => {
+    const i = e.target.dataset.ref; if (i === undefined) return;
+    const row = lastJournalRows[i]; if (!row) return;
+    row.ref = e.target.value.trim() || row.ref;
+    row.notes = `${row.baseDesc} - ${row.ref}`;
+    const cell = $('jn_' + i); if (cell) cell.textContent = row.notes;
+  });
+
+  // Items
+  $('addItemBtn').addEventListener('click', addItem);
+  $('itemSearchInput').addEventListener('input', renderItemsList);
+  $('newItemName').addEventListener('input', e => { $('newItemCat').value = classifyName(e.target.value); });
+  $('itemFilter').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    itemFilter = b.dataset.f;
+    $('itemFilter').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    renderItemsList();
+  });
+  $('itemsListWrap').addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const act = b.dataset.act, name = b.dataset.name;
+    if (act === 'edit-item') { editingItem = name; renderItemsList(); }
+    if (act === 'cancel-item') { editingItem = null; renderItemsList(); }
+    if (act === 'save-item') saveEditItem(name);
+    if (act === 'del-item') deleteItem(name);
+  });
+
+  // Branches
+  $('addBranchBtn').addEventListener('click', addBranch);
+  $('branchesListWrap').addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const act = b.dataset.act, name = b.dataset.name;
+    if (act === 'edit-branch') { editingBranch = name; renderBranchesList(); }
+    if (act === 'cancel-branch') { editingBranch = null; renderBranchesList(); }
+    if (act === 'save-branch') saveEditBranch(name);
+    if (act === 'del-branch') deleteBranch(name);
+    if (act === 'up-branch') moveBranch(name, -1);
+    if (act === 'down-branch') moveBranch(name, 1);
+  });
+
+  // Settings
+  $('saveJournalSettingsBtn').addEventListener('click', saveJournalSettings);
+  $('changePasswordBtn').addEventListener('click', changeAppPassword);
+  $('saveDriverPasswordBtn').addEventListener('click', saveDriverPassword);
+  $('driverImportBtn').addEventListener('click', importDriverDeliveries);
+  $('backupExportBtn').addEventListener('click', exportBackup);
+  $('backupImportBtn').addEventListener('click', importBackup);
+
+  $('passwordInput').focus();
+});
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./at-sw.js').catch(e => console.error('SW register failed:', e));
+  });
+}
+
+</script>
+</body>
+</html>
