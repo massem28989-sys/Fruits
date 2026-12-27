@@ -1695,12 +1695,19 @@ async function importDriverDeliveries() {
         btn.disabled = false; btn.textContent = 'Import driver deliveries'; return;
       }
       const sums = {}; // item -> { q, v, min, max } across branches, for one day price per item
-      let lines = 0, unknownItems = new Set();
+      let lines = 0, unknownItems = new Set(), addedItems = [];
       known.forEach(n => {
         const inv = day.branches[n];
         const data = {};
         (inv.lines || []).forEach(l => {
-          if (!fruitItems.some(it => it.name === l.item)) { unknownItems.add(l.item); return; }
+          let found = fruitItems.find(it => it.name.toLowerCase() === String(l.item).toLowerCase());
+          if (!found && l.isNew && String(l.item).trim()) {
+            // item the driver added in the field: add it to the catalog as a fruit
+            found = { name: String(l.item).trim(), unit: l.unit || 'KG', price: Number(l.price) || 0, category: 'fruit' };
+            fruitItems.push(found); addedItems.push(found.name);
+          }
+          if (!found) { unknownItems.add(l.item); return; }
+          if (found.name !== l.item) l = { ...l, item: found.name };
           const q = Number(l.qty) || 0, p = Number(l.price) || 0;
           if (q <= 0) return;
           data[l.item] = (data[l.item] || 0) + q; lines++;
@@ -1715,10 +1722,12 @@ async function importDriverDeliveries() {
         currentEntryPrices[item] = r2(s.v / s.q);
         if (s.max - s.min > 0.005) priceDiffs.push(`${item} (${fmt(s.min)}–${fmt(s.max)})`);
       });
+      if (addedItems.length) { await saveFruitItems(); renderItemsList(); }
       renderEntryGrid();
       let msg = `Imported ${known.length} branch${known.length === 1 ? '' : 'es'}, ${lines} lines. Check the grid, then press Save.`;
       if (priceDiffs.length) msg += ` Different prices across branches, weighted average used: ${priceDiffs.join('; ')}.`;
       if (unknownBranches.length) msg += ` Skipped branches not in your list: ${unknownBranches.join(', ')}.`;
+      if (addedItems.length) msg += ` New items added to your catalog: ${[...new Set(addedItems)].join(', ')}.`;
       if (unknownItems.size) msg += ` Skipped items not in your catalog: ${[...unknownItems].join(', ')}.`;
       setHint('driverImportHint', msg, priceDiffs.length || unknownBranches.length || unknownItems.size ? 'bad' : 'ok');
     }
