@@ -59,6 +59,13 @@ input{font-family:inherit;font-size:16px}
 .sum span{font-size:12px;color:var(--ink-2);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
 .sup{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
 .sup h3{margin:0 0 10px;font-size:15px}
+.sup-g{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px;background:#FFFCF8}
+.sup-gh{display:flex;justify-content:space-between;font-weight:800;font-size:15px;margin-bottom:8px}
+.sup-gh span{color:var(--fruit-d)}
+.sup-r.x{grid-template-columns:1fr 120px 42px}
+.sup-r.x label{font-weight:600;font-size:14px;color:var(--ink-2)}
+.rmv{height:48px;border:1.5px solid var(--line);background:#fff;border-radius:12px;color:var(--bad);font-size:18px;font-weight:800}
+.addinv{width:100%;height:42px;border:1.5px dashed var(--fruit);background:#fff;color:var(--fruit);border-radius:12px;font-size:14px;font-weight:700}
 .sup-r{display:grid;grid-template-columns:1fr 130px;gap:10px;align-items:center;margin-bottom:8px}
 .sup-r label{font-weight:700;font-size:15px}
 .sup-r input{height:48px;border:1.5px solid var(--line);border-radius:12px;text-align:center;font-size:18px;font-weight:700;background:#fff;color:var(--ink);width:100%;min-width:0}
@@ -148,8 +155,7 @@ input{font-family:inherit;font-size:16px}
     <div class="sum"><div><span>Branches done</span><b id="sumDone">0 / 0</b></div><div style="text-align:right"><span>Total incl. VAT</span><b id="sumTotal">0.00</b></div></div>
     <div class="sup">
       <h3>Supplier invoices (what you bought)</h3>
-      <div class="sup-r"><label for="supMoj">Moj Albahar</label><input id="supMoj" inputmode="decimal" placeholder="0.00"></div>
-      <div class="sup-r"><label for="supSamad">فواكه عهده صمد</label><input id="supSamad" inputmode="decimal" placeholder="0.00"></div>
+      <div id="supBox"></div>
       <div class="sup-t"><span>Supplier total</span><b id="supTot">0.00</b></div>
       <div class="sup-t"><span>Branch invoices total</span><b id="supOurs">0.00</b></div>
       <div class="sup-bal" id="supBal">Enter the supplier totals</div>
@@ -304,16 +310,26 @@ async function loadDay() {
 }
 let supTimer = null, loadFillDone = true;
 const SUP_TOL = 0.5;
+const SUP_NAMES = { moj: 'Moj Albahar', samad: 'فواكه عهده صمد' };
+let supL = { moj: [''], samad: [''] };
+function supFromDay(sp) {
+  ['moj', 'samad'].forEach(k => {
+    let v = sp[k]; if (!Array.isArray(v)) v = Number(v) > 0 ? [Number(v)] : [];
+    supL[k] = v.length ? v.map(x => (Number(x) > 0 ? String(x) : '')) : [''];
+  });
+}
+function supSum(k) { return r2(supL[k].reduce((a, x) => { const n = parseNum(x); return a + (isNaN(n) ? 0 : n); }, 0)); }
+function buildSup() {
+  $('supBox').innerHTML = ['moj', 'samad'].map(k => `<div class="sup-g"><div class="sup-gh"><div dir="auto">${SUP_NAMES[k]}</div><span id="sub_${k}">0.00</span></div>` +
+    supL[k].map((v, i) => `<div class="sup-r x"><label>Invoice ${i + 1}</label><input inputmode="decimal" placeholder="0.00" data-s="${k}" data-k="${i}" value="${esc(v)}">${supL[k].length > 1 ? `<button type="button" class="rmv" data-rm="${k}" data-k="${i}">&times;</button>` : '<span></span>'}</div>`).join('') +
+    `<button type="button" class="addinv" data-add="${k}">+ Add another invoice</button></div>`).join('');
+}
 function renderSup(fill) {
-  const sp = dayData.suppliers || {};
-  if (fill) {
-    $('supMoj').value = sp.moj > 0 ? sp.moj : '';
-    $('supSamad').value = sp.samad > 0 ? sp.samad : '';
-  }
-  const moj = parseNum($('supMoj').value), samad = parseNum($('supSamad').value);
-  const sup = r2((isNaN(moj) ? 0 : moj) + (isNaN(samad) ? 0 : samad));
-  let ours = 0, done = 0;
-  Object.values(dayData.branches || {}).forEach(inv => { ours += Number(inv.total) || 0; done++; });
+  if (fill) { supFromDay(dayData.suppliers || {}); buildSup(); }
+  const sup = r2(supSum('moj') + supSum('samad'));
+  ['moj', 'samad'].forEach(k => { const el = $('sub_' + k); if (el) el.textContent = fmt(supSum(k)); });
+  let ours = 0;
+  Object.values(dayData.branches || {}).forEach(inv => { ours += Number(inv.total) || 0; });
   ours = r2(ours);
   $('supTot').textContent = fmt(sup); $('supOurs').textContent = fmt(ours);
   const el = $('supBal'); const diff = r2(sup - ours);
@@ -329,8 +345,8 @@ function supInput() {
   supTimer = setTimeout(() => saveSuppliers(d), 700);
 }
 async function saveSuppliers(d) {
-  const moj = parseNum($('supMoj').value), samad = parseNum($('supSamad').value);
-  const val = { moj: isNaN(moj) ? 0 : r2(moj), samad: isNaN(samad) ? 0 : r2(samad) };
+  const val = {};
+  ['moj', 'samad'].forEach(k => { val[k] = supL[k].map(x => parseNum(x)).filter(n => !isNaN(n) && n > 0).map(r2); });
   try {
     const res = await gsGet(`driver_day:${d}`);
     const day = res && res.value ? JSON.parse(res.value) : { branches: {} };
@@ -555,16 +571,20 @@ $('back').onclick = () => { if (draftTimer) { clearTimeout(draftTimer); if (cur)
 $('rows').addEventListener('input', onRowInput);
 $('rows').addEventListener('focusin', e => { if (e.target.matches('input')) setTimeout(() => e.target.select && e.target.select(), 0); });
 $('saveBtn').onclick = saveInvoice;
+document.addEventListener('visibilitychange', async () => { if (!document.hidden && !$('home').classList.contains('hidden') && !loadingDay) { await loadCatalog(); renderHome(); } });
 $('rows').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); goNext(e.target); } });
 $('rows').addEventListener('focusin', e => { $('nextBtn').classList.toggle('hidden', !e.target.matches('[data-f="qty"]')); });
 $('rows').addEventListener('focusout', () => setTimeout(() => { if (!document.activeElement || !document.activeElement.matches('#rows input')) $('nextBtn').classList.add('hidden'); }, 150));
 $('nextBtn').addEventListener('mousedown', e => e.preventDefault());
 $('nextBtn').addEventListener('touchstart', e => e.preventDefault(), { passive: false });
 $('nextBtn').addEventListener('click', () => { const a = document.activeElement; if (a && a.matches('#rows input')) goNext(a); });
-$('supMoj').addEventListener('input', supInput);
-$('supSamad').addEventListener('input', supInput);
-$('supMoj').addEventListener('focus', e => setTimeout(() => e.target.select(), 0));
-$('supSamad').addEventListener('focus', e => setTimeout(() => e.target.select(), 0));
+$('supBox').addEventListener('input', e => { const t = e.target; if (t.dataset.s) { supL[t.dataset.s][Number(t.dataset.k)] = t.value; supInput(); } });
+$('supBox').addEventListener('focusin', e => { if (e.target.matches('input')) setTimeout(() => e.target.select(), 0); });
+$('supBox').addEventListener('click', e => {
+  const add = e.target.closest('[data-add]'), rm = e.target.closest('[data-rm]');
+  if (add) { const k = add.dataset.add; supL[k].push(''); buildSup(); renderSup(false); const ins = document.querySelectorAll(`#supBox input[data-s="${k}"]`); ins[ins.length - 1].focus(); }
+  if (rm) { const k = rm.dataset.rm; supL[k].splice(Number(rm.dataset.k), 1); if (!supL[k].length) supL[k] = ['']; buildSup(); renderSup(false); supInput(); }
+});
 $('search').addEventListener('input', applyFilter);
 $('addBtn').onclick = openSheet;
 $('niCancel').onclick = closeSheet;
