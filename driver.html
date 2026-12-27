@@ -178,7 +178,7 @@ input{font-family:inherit;font-size:16px}
 <div id="sheet" class="sheet hidden"><div class="sheet-card">
   <h3>Add a new item</h3>
   <label for="niName">Item name</label><input class="field" id="niName" type="text" placeholder="e.g. Pomegranate" autocomplete="off">
-  <label>Unit</label><div class="seg" id="niUnit"><button type="button" data-u="KG" class="on">KG</button><button type="button" data-u="Pc">Pc</button></div>
+  <label>Unit</label><div class="seg" id="niUnit"><button type="button" data-u="KG" class="on">KG</button><button type="button" data-u="Pc">Pc</button><button type="button" data-u="PKT">PKT</button><button type="button" data-u="BOX">BOX</button></div>
   <label for="niPrice">Price</label><input class="field" id="niPrice" inputmode="decimal" placeholder="0.00">
   <button class="btn" id="niAdd">Add to this invoice</button>
   <button class="btn ghost" id="niCancel">Cancel</button>
@@ -365,18 +365,19 @@ function renderHome() {
 function openBranch(bi) {
   const name = branches[bi].name;
   const inv = dayData.branches[name];
-  cur = { bi, qty: {}, price: {}, saved: !!inv };
+  cur = { bi, qty: {}, price: {}, edited: {}, saved: !!inv };
   view = items.filter(it => it.category === 'fruit').map(it => ({ name: it.name, unit: it.unit, price: it.price }));
   const has = n => view.some(v => v.name.toLowerCase() === String(n).toLowerCase());
   getExtras().forEach(x => { if (!has(x.name)) view.push({ name: x.name, unit: x.unit, price: x.price, isNew: true }); });
-  view.forEach(v => { cur.price[v.name] = v.price; });
+  const dp = dayData.prices || {};
+  view.forEach(v => { cur.price[v.name] = dp[v.name] != null ? dp[v.name] : v.price; });
   if (inv) (inv.lines || []).forEach(l => {
     if (!has(l.item)) view.push({ name: l.item, unit: l.unit || '', price: Number(l.price) || 0, isNew: true });
     cur.qty[l.item] = Number(l.qty) || 0; cur.price[l.item] = Number(l.price) || 0;
   });
   $('search').value = '';
   const raw = LS.get(draftKey(name));
-  if (raw) { try { const d = JSON.parse(raw); cur.qty = d.qty || {}; cur.price = { ...cur.price, ...(d.price || {}) }; } catch (e) {} }
+  if (raw) { try { const d = JSON.parse(raw); cur.qty = d.qty || {}; cur.price = { ...cur.price, ...(d.price || {}) }; Object.keys(d.price || {}).forEach(k => { cur.edited[k] = true; }); } catch (e) {} }
   $('brName').textContent = name;
   buildRows();
   $('delWrap').innerHTML = inv ? '<button class="btn danger" id="delBtn">Delete this saved invoice</button>' : '';
@@ -450,18 +451,41 @@ function recalc() {
   $('saveBtn').disabled = n === 0;
   return { net, vat, total: r2(net + vat), n };
 }
+function draftPayload() {
+  const price = {}; Object.keys(cur.edited || {}).forEach(k => { price[k] = cur.price[k]; });
+  return JSON.stringify({ qty: cur.qty, price });
+}
+let pendingPrices = {}, pricesTimer = null, pricesDate = null;
+function sharePrice(item, v) {
+  if (!dayData.prices) dayData.prices = {};
+  dayData.prices[item] = v;
+  pendingPrices[item] = v; pricesDate = date;
+  clearTimeout(pricesTimer);
+  pricesTimer = setTimeout(flushPrices, 800);
+}
+async function flushPrices() {
+  const d = pricesDate, pp = pendingPrices; pendingPrices = {};
+  if (!d || !Object.keys(pp).length) return;
+  try {
+    const res = await gsGet(`driver_day:${d}`);
+    const day = res && res.value ? JSON.parse(res.value) : { branches: {} };
+    if (!day.branches) day.branches = {};
+    day.prices = { ...(day.prices || {}), ...pp };
+    if (!(await gsSet(`driver_day:${d}`, JSON.stringify(day)))) throw new Error('save');
+  } catch (e) { pendingPrices = { ...pp, ...pendingPrices }; toast("Couldn't share the price with other branches. Check your internet.", 'bad'); }
+}
 function saveDraftSoon() {
   clearTimeout(draftTimer);
   draftTimer = setTimeout(() => {
     if (!cur) return;
-    LS.set(draftKey(branches[cur.bi].name), JSON.stringify({ qty: cur.qty, price: cur.price }));
+    LS.set(draftKey(branches[cur.bi].name), draftPayload());
   }, 350);
 }
 function onRowInput(e) {
   const t = e.target, row = t.closest('.row'); if (!row) return;
   const it = view[row.dataset.i];
   if (t.dataset.f === 'qty') { const v = parseNum(t.value); cur.qty[it.name] = isNaN(v) ? 0 : v; }
-  else if (t.dataset.f === 'price') { const v = parseNum(t.value); cur.price[it.name] = isNaN(v) ? 0 : v; }
+  else if (t.dataset.f === 'price') { const v = parseNum(t.value); cur.price[it.name] = isNaN(v) ? 0 : v; cur.edited[it.name] = true; if (!isNaN(v)) sharePrice(it.name, v); }
   recalc(); saveDraftSoon();
 }
 
@@ -478,6 +502,26 @@ async function saveInvoice() {
     const day = res && res.value ? JSON.parse(res.value) : { branches: {} };
     if (!day.branches) day.branches = {};
     day.branches[name] = { lines, net: t.net, vat: t.vat, total: t.total, vatRate: VAT_RATE, savedAt: new Date().toISOString() };
+    // prices changed on this screen become the day's price for every branch
+    const edited = Object.keys(cur.edited || {});
+    day.prices = { ...(day.prices || {}) };
+    edited.forEach(k => { day.prices[k] = r2(cur.price[k] || 0); });
+    const stale = [];
+    Object.keys(day.branches).forEach(bn => {
+      if (bn === name) return;
+      (day.branches[bn].lines || []).forEach(l => { if (edited.includes(l.item) && Math.abs((Number(l.price) || 0) - day.prices[l.item]) > 0.005) stale.push({ bn, l }); });
+    });
+    if (stale.length) {
+      const bns = [...new Set(stale.map(x => x.bn))], its = [...new Set(stale.map(x => x.l.item))];
+      if (confirm(`You changed the price of ${its.join(', ')}.\n\nAlso update it in the invoices already saved for: ${bns.join(', ')}?`)) {
+        stale.forEach(x => { x.l.price = day.prices[x.l.item]; });
+        bns.forEach(bn => {
+          const inv = day.branches[bn];
+          inv.net = r2(inv.lines.reduce((a, l) => a + (Number(l.qty) || 0) * (Number(l.price) || 0), 0));
+          inv.vat = r2(inv.net * VAT_RATE); inv.total = r2(inv.net + inv.vat);
+        });
+      }
+    }
     const ok = await gsSet(`driver_day:${date}`, JSON.stringify(day));
     if (!ok) throw new Error('save');
     dayData = day; LS.del(draftKey(name));
@@ -507,7 +551,7 @@ $('pw').addEventListener('keydown', e => { if (e.key === 'Enter') signIn(); });
 $('signOut').onclick = signOut;
 $('date').addEventListener('change', e => { if (e.target.value) { date = e.target.value; loadDay(); } });
 $('tiles').addEventListener('click', e => { const b = e.target.closest('.tile'); if (b && !loadingDay) openBranch(Number(b.dataset.i)); });
-$('back').onclick = () => { if (draftTimer) { clearTimeout(draftTimer); if (cur) LS.set(draftKey(branches[cur.bi].name), JSON.stringify({ qty: cur.qty, price: cur.price })); } cur = null; renderHome(); show('home'); };
+$('back').onclick = () => { if (draftTimer) { clearTimeout(draftTimer); if (cur) LS.set(draftKey(branches[cur.bi].name), draftPayload()); } cur = null; renderHome(); show('home'); };
 $('rows').addEventListener('input', onRowInput);
 $('rows').addEventListener('focusin', e => { if (e.target.matches('input')) setTimeout(() => e.target.select && e.target.select(), 0); });
 $('saveBtn').onclick = saveInvoice;
