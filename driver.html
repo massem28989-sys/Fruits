@@ -109,7 +109,7 @@ input{font-family:inherit;font-size:16px}
 .tot.grand{font-size:19px;margin-top:2px}
 .tot.grand b{color:var(--fruit-d)}
 .foot .btn{margin-top:8px;height:52px}
-.nextbtn{position:fixed;right:14px;bottom:calc(172px + env(safe-area-inset-bottom));z-index:30;height:46px;padding:0 20px;border:0;border-radius:23px;background:var(--fruit-d);color:#fff;font-size:16px;font-weight:800;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.nextbtn{position:fixed;right:14px;bottom:calc(120px + env(safe-area-inset-bottom));z-index:30;height:46px;padding:0 20px;border:0;border-radius:23px;background:var(--fruit-d);color:#fff;font-size:16px;font-weight:800;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .tools{display:flex;gap:8px;margin-bottom:4px}
 .tools ._s{flex:1;min-width:0}
 .addbtn{height:48px;border:1.5px solid var(--fruit);background:#fff;color:var(--fruit);border-radius:12px;padding:0 14px;font-size:15px;font-weight:700;white-space:nowrap}
@@ -185,9 +185,9 @@ input{font-family:inherit;font-size:16px}
     <div style="padding-bottom:140px" id="delWrap"></div>
   </div>
   <div class="foot"><div class="in">
-    <div class="tot"><span>Net</span><b id="fNet">0.00</b></div>
-    <div class="tot"><span id="fVatL">VAT 5%</span><b id="fVat">0.00</b></div>
-    <div class="tot grand"><span>Total</span><b id="fTot">0.00</b></div>
+    <div class="tot hidden"><span>Net</span><b id="fNet">0.00</b></div>
+    <div class="tot hidden"><span id="fVatL">VAT 5%</span><b id="fVat">0.00</b></div>
+    <div class="tot grand"><span>Total (incl. VAT)</span><b id="fTot">0.00</b></div>
     <button class="btn" id="saveBtn">Save invoice</button>
   </div></div>
 </div>
@@ -478,13 +478,12 @@ function drawInvoice(x) {
     g.font = `22px ${F}`; g.fillStyle = '#6B5F53'; g.fillText(l.unit || '', colU, y + 32);
     g.fillStyle = '#2A2118'; g.textAlign = 'right';
     g.fillText(String(l.qty), colQ, y + 32); g.fillText(fmt(l.price), colP, y + 32);
-    g.font = `bold 24px ${F}`; g.fillText(fmt(l.qty * l.price), colT, y + 32);
+    g.font = `bold 24px ${F}`; g.fillText(fmt(l.qty * l.price * (1 + (x.inv.vatRate || VAT_RATE))), colT, y + 32);
   });
-  let y = y0 + rowH * (lines.length + 1) + 50;
-  g.font = `24px ${F}`; g.fillStyle = '#6B5F53'; g.textAlign = 'left'; g.fillText('Net', 540, y); g.textAlign = 'right'; g.fillStyle = '#2A2118'; g.fillText(fmt(x.inv.net), colT, y);
-  y += 42; g.textAlign = 'left'; g.fillStyle = '#6B5F53'; g.fillText(`VAT ${Math.round((x.inv.vatRate || VAT_RATE) * 100)}%`, 540, y); g.textAlign = 'right'; g.fillStyle = '#2A2118'; g.fillText(fmt(x.inv.vat), colT, y);
-  y += 58; g.fillStyle = '#FDEBDD'; g.fillRect(520, y - 38, W - 550, 58);
+  let y = y0 + rowH * (lines.length + 1) + 60;
+  g.fillStyle = '#FDEBDD'; g.fillRect(520, y - 38, W - 550, 58);
   g.textAlign = 'left'; g.fillStyle = '#C44A0E'; g.font = `bold 30px ${F}`; g.fillText('TOTAL (AED)', 540, y + 2); g.textAlign = 'right'; g.fillText(fmt(x.inv.total), colT, y + 2);
+  g.fillStyle = '#6B5F53'; g.font = `18px ${F}`; g.textAlign = 'right'; g.fillText(`Totals include ${Math.round((x.inv.vatRate || VAT_RATE) * 100)}% VAT`, colT, y + 40);
   return c;
 }
 async function shareInvoice() {
@@ -505,8 +504,8 @@ function printInvoice() {
   const { name, date: dt, inv } = lastInv;
   $('printArea').innerHTML = `<h1>AseerTime Fruits</h1><div style="font-size:20px;font-weight:bold;margin-top:8px">${esc(name)}</div><div>Date: ${dmy(dt)}</div>
     <table><tr><th>Item</th><th>Unit</th><th>Qty</th><th>Price</th><th>Total</th></tr>` +
-    (inv.lines || []).map(l => `<tr><td>${esc(l.item)}</td><td>${esc(l.unit || '')}</td><td>${l.qty}</td><td>${fmt(l.price)}</td><td>${fmt(l.qty * l.price)}</td></tr>`).join('') +
-    `<tr class="t"><td colspan="4">Net</td><td>${fmt(inv.net)}</td></tr><tr class="t"><td colspan="4">VAT ${Math.round((inv.vatRate || VAT_RATE) * 100)}%</td><td>${fmt(inv.vat)}</td></tr><tr class="t"><td colspan="4">TOTAL (AED)</td><td>${fmt(inv.total)}</td></tr></table>`;
+    (inv.lines || []).map(l => `<tr><td>${esc(l.item)}</td><td>${esc(l.unit || '')}</td><td>${l.qty}</td><td>${fmt(l.price)}</td><td>${fmt(l.qty * l.price * (1 + (inv.vatRate || VAT_RATE)))}</td></tr>`).join('') +
+    `<tr class="t"><td colspan="4">TOTAL (AED)</td><td>${fmt(inv.total)}</td></tr></table><div style="margin-top:8px;font-size:12px;color:#555">Totals include ${Math.round((inv.vatRate || VAT_RATE) * 100)}% VAT</div>`;
   window.print();
 }
 function getExtras() { try { return JSON.parse(LS.get('atd_extra') || '[]'); } catch (e) { return []; } }
@@ -540,7 +539,7 @@ function recalc() {
     const it = view[row.dataset.i];
     const q = cur.qty[it.name] || 0, p = cur.price[it.name] || 0;
     const line = q * p;
-    row.querySelector('[data-l]').textContent = q > 0 ? fmt(line) : '';
+    row.querySelector('[data-l]').textContent = q > 0 ? fmt(line * (1 + VAT_RATE)) : '';
     row.classList.toggle('has', q > 0);
     if (q > 0) { net += line; n++; }
   });
