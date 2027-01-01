@@ -122,6 +122,17 @@ input{font-family:inherit;font-size:16px}
 .seg{display:flex;gap:8px}
 .seg button{flex:1;height:50px;border:1.5px solid var(--line);background:#fff;border-radius:12px;font-size:17px;font-weight:700;color:var(--ink-2)}
 .seg button.on{background:var(--fruit);border-color:var(--fruit);color:#fff}
+.btn.share{background:var(--ok)}
+#printArea{display:none}
+@media print{
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important;padding:18px;font-family:Arial,sans-serif;color:#000}
+  #printArea h1{margin:0;font-size:24px;color:#E05A17}
+  #printArea table{width:100%;border-collapse:collapse;margin-top:14px;font-size:14px}
+  #printArea th,#printArea td{border-bottom:1px solid #ccc;padding:7px 4px;text-align:right}
+  #printArea th:first-child,#printArea td:first-child{text-align:left}
+  #printArea .t td{border:0;font-weight:bold}
+}
 .empty{text-align:center;color:var(--ink-2);padding:30px 10px}
 
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(120px + env(safe-area-inset-bottom));background:#2A2118;color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;z-index:50;max-width:90%;text-align:center}
@@ -190,6 +201,14 @@ input{font-family:inherit;font-size:16px}
   <button class="btn ghost" id="niCancel">Cancel</button>
 </div></div>
 <button class="nextbtn hidden" id="nextBtn" type="button">Next &#9656;</button>
+<div id="doneSheet" class="sheet hidden"><div class="sheet-card">
+  <h3 id="dsTitle">Invoice saved</h3>
+  <div id="dsSub" style="color:var(--ink-2);font-size:15px;margin-bottom:6px"></div>
+  <button class="btn share" id="dsShare">Share invoice (image)</button>
+  <button class="btn ghost" id="dsPrint">Print / Save as PDF</button>
+  <button class="btn ghost" id="dsDone">Done</button>
+</div></div>
+<div id="printArea"></div>
 <div id="toastHost"></div>
 
 <script>
@@ -396,8 +415,8 @@ function openBranch(bi) {
   if (raw) { try { const d = JSON.parse(raw); cur.qty = d.qty || {}; cur.price = { ...cur.price, ...(d.price || {}) }; Object.keys(d.price || {}).forEach(k => { cur.edited[k] = true; }); } catch (e) {} }
   $('brName').textContent = name;
   buildRows();
-  $('delWrap').innerHTML = inv ? '<button class="btn danger" id="delBtn">Delete this saved invoice</button>' : '';
-  if (inv) $('delBtn').onclick = deleteInvoice;
+  $('delWrap').innerHTML = inv ? '<button class="btn share" id="expBtn">Export this invoice</button><button class="btn danger" id="delBtn">Delete this saved invoice</button>' : '';
+  if (inv) { $('delBtn').onclick = deleteInvoice; $('expBtn').onclick = () => openExport(name, dayData.branches[name]); }
   show('branch');
   recalc();
 }
@@ -424,6 +443,71 @@ function goNext(fromInput) {
   const q = n && n.querySelector('[data-f="qty"]');
   if (q) { q.focus(); q.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
   else { fromInput.blur(); toast('Last item. Review and tap Save invoice.', 'ok'); }
+}
+/* ---------- export invoice ---------- */
+let lastInv = null;
+const dmy = dt => { const [y, m, d] = dt.split('-'); return `${d}/${m}/${y}`; };
+function openExport(name, inv) {
+  lastInv = { name, date, inv };
+  $('dsTitle').textContent = `${name} — invoice`;
+  $('dsSub').textContent = `${dmy(date)} · Total AED ${fmt(inv.total)}`;
+  $('doneSheet').classList.remove('hidden');
+}
+function drawInvoice(x) {
+  const lines = x.inv.lines || [], W = 900, rowH = 46, top = 250, H = top + (lines.length + 1) * rowH + 230, S = 2;
+  const c = document.createElement('canvas'); c.width = W * S; c.height = H * S;
+  const g = c.getContext('2d'); g.scale(S, S);
+  const F = 'Arial, "Segoe UI", sans-serif';
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#E05A17'; g.fillRect(0, 0, W, 110);
+  g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = `bold 40px ${F}`; g.fillText('AseerTime Fruits', 40, 68);
+  g.fillStyle = '#2A2118'; g.font = `bold 34px ${F}`; g.fillText(x.name, 40, 175);
+  g.fillStyle = '#6B5F53'; g.font = `24px ${F}`; g.fillText(`Date: ${dmy(x.date)}`, 40, 215);
+  // header row
+  const colU = 470, colQ = 610, colP = 740, colT = 860, y0 = top;
+  g.fillStyle = '#FDEBDD'; g.fillRect(30, y0, W - 60, rowH);
+  g.fillStyle = '#6B5F53'; g.font = `bold 20px ${F}`;
+  g.textAlign = 'left'; g.fillText('ITEM', 44, y0 + 31); g.fillText('UNIT', colU, y0 + 31);
+  g.textAlign = 'right'; g.fillText('QTY', colQ, y0 + 31); g.fillText('PRICE', colP, y0 + 31); g.fillText('TOTAL', colT, y0 + 31);
+  lines.forEach((l, i) => {
+    const y = y0 + rowH * (i + 1);
+    g.strokeStyle = '#E7DFD3'; g.lineWidth = 1; g.beginPath(); g.moveTo(30, y + rowH); g.lineTo(W - 30, y + rowH); g.stroke();
+    g.fillStyle = '#2A2118'; g.font = `bold 24px ${F}`; g.textAlign = 'left';
+    let nm = String(l.item); while (g.measureText(nm).width > 400 && nm.length > 3) nm = nm.slice(0, -2);
+    g.fillText(nm === l.item ? nm : nm + '…', 44, y + 32);
+    g.font = `22px ${F}`; g.fillStyle = '#6B5F53'; g.fillText(l.unit || '', colU, y + 32);
+    g.fillStyle = '#2A2118'; g.textAlign = 'right';
+    g.fillText(String(l.qty), colQ, y + 32); g.fillText(fmt(l.price), colP, y + 32);
+    g.font = `bold 24px ${F}`; g.fillText(fmt(l.qty * l.price), colT, y + 32);
+  });
+  let y = y0 + rowH * (lines.length + 1) + 50;
+  g.font = `24px ${F}`; g.fillStyle = '#6B5F53'; g.textAlign = 'left'; g.fillText('Net', 540, y); g.textAlign = 'right'; g.fillStyle = '#2A2118'; g.fillText(fmt(x.inv.net), colT, y);
+  y += 42; g.textAlign = 'left'; g.fillStyle = '#6B5F53'; g.fillText(`VAT ${Math.round((x.inv.vatRate || VAT_RATE) * 100)}%`, 540, y); g.textAlign = 'right'; g.fillStyle = '#2A2118'; g.fillText(fmt(x.inv.vat), colT, y);
+  y += 58; g.fillStyle = '#FDEBDD'; g.fillRect(520, y - 38, W - 550, 58);
+  g.textAlign = 'left'; g.fillStyle = '#C44A0E'; g.font = `bold 30px ${F}`; g.fillText('TOTAL (AED)', 540, y + 2); g.textAlign = 'right'; g.fillText(fmt(x.inv.total), colT, y + 2);
+  return c;
+}
+async function shareInvoice() {
+  if (!lastInv) return;
+  const fname = `Invoice_${lastInv.name.replace(/[^\w\u0600-\u06FF-]+/g, '_')}_${lastInv.date}.png`;
+  try {
+    const c = drawInvoice(lastInv);
+    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    const file = new File([blob], fname, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: `${lastInv.name} invoice` }); return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast('Invoice image downloaded', 'ok');
+  } catch (e) { if (e && e.name === 'AbortError') return; toast("Couldn't export the image", 'bad'); }
+}
+function printInvoice() {
+  if (!lastInv) return;
+  const { name, date: dt, inv } = lastInv;
+  $('printArea').innerHTML = `<h1>AseerTime Fruits</h1><div style="font-size:20px;font-weight:bold;margin-top:8px">${esc(name)}</div><div>Date: ${dmy(dt)}</div>
+    <table><tr><th>Item</th><th>Unit</th><th>Qty</th><th>Price</th><th>Total</th></tr>` +
+    (inv.lines || []).map(l => `<tr><td>${esc(l.item)}</td><td>${esc(l.unit || '')}</td><td>${l.qty}</td><td>${fmt(l.price)}</td><td>${fmt(l.qty * l.price)}</td></tr>`).join('') +
+    `<tr class="t"><td colspan="4">Net</td><td>${fmt(inv.net)}</td></tr><tr class="t"><td colspan="4">VAT ${Math.round((inv.vatRate || VAT_RATE) * 100)}%</td><td>${fmt(inv.vat)}</td></tr><tr class="t"><td colspan="4">TOTAL (AED)</td><td>${fmt(inv.total)}</td></tr></table>`;
+  window.print();
 }
 function getExtras() { try { return JSON.parse(LS.get('atd_extra') || '[]'); } catch (e) { return []; } }
 function openSheet() { $('niName').value = ''; $('niPrice').value = ''; setUnit('KG'); $('sheet').classList.remove('hidden'); setTimeout(() => $('niName').focus(), 50); }
@@ -542,7 +626,7 @@ async function saveInvoice() {
     if (!ok) throw new Error('save');
     dayData = day; LS.del(draftKey(name));
     toast(`Saved ${name} · AED ${fmt(t.total)}`, 'ok');
-    cur = null; renderHome(); show('home');
+    cur = null; renderHome(); show('home'); openExport(name, day.branches[name]);
   } catch (e) {
     toast("Couldn't save. Your entries are kept — try again.", 'bad');
   }
@@ -571,6 +655,10 @@ $('back').onclick = () => { if (draftTimer) { clearTimeout(draftTimer); if (cur)
 $('rows').addEventListener('input', onRowInput);
 $('rows').addEventListener('focusin', e => { if (e.target.matches('input')) setTimeout(() => e.target.select && e.target.select(), 0); });
 $('saveBtn').onclick = saveInvoice;
+$('dsShare').onclick = shareInvoice;
+$('dsPrint').onclick = printInvoice;
+$('dsDone').onclick = () => $('doneSheet').classList.add('hidden');
+$('doneSheet').addEventListener('click', e => { if (e.target === $('doneSheet')) $('doneSheet').classList.add('hidden'); });
 document.addEventListener('visibilitychange', async () => { if (!document.hidden && !$('home').classList.contains('hidden') && !loadingDay) { await loadCatalog(); renderHome(); } });
 $('rows').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); goNext(e.target); } });
 $('rows').addEventListener('focusin', e => { $('nextBtn').classList.toggle('hidden', !e.target.matches('[data-f="qty"]')); });
